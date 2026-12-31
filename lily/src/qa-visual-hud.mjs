@@ -28,8 +28,8 @@ async function paintFrames(page, durationMs) {
 }
 
 /**
- * Render/update a crisp top-docked browser URL bar + action badge inside the viewport.
- * Docked at TOP (not bottom) so native <video controls> playback bars never cover it in fullscreen!
+ * Render/update a sleek centered floating browser URL pill docked at bottom: 74px
+ * (safely above native fullscreen <video controls> ~60px bar AND never covering top navbars).
  */
 export async function updateQaHud(
   page,
@@ -44,20 +44,21 @@ export async function updateQaHud(
           bar.setAttribute(attr, 'bar');
           bar.style.cssText = [
             'position:fixed',
-            'left:8px',
-            'right:8px',
-            'top:8px',
+            'left:50%',
+            'bottom:74px',
+            'transform:translateX(-50%)',
+            'max-width:calc(100vw - 28px)',
             'z-index:2147483647',
             'pointer-events:none',
-            'display:flex',
+            'display:inline-flex',
             'align-items:center',
             'gap:8px',
-            'padding:6px 12px',
-            'border-radius:9px',
-            'font:600 12.5px/1.35 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace',
-            'box-shadow:0 6px 22px rgba(15,23,42,0.30)',
+            'padding:5px 12px',
+            'border-radius:999px',
+            'font:600 12px/1.35 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace',
+            'box-shadow:0 6px 20px rgba(15,23,42,0.26)',
             'backdrop-filter:blur(8px)',
-            'border:1.5px solid rgba(255,255,255,0.20)',
+            'border:1px solid rgba(255,255,255,0.22)',
             'color:#f8fafc',
           ].join(';');
           document.documentElement.appendChild(bar);
@@ -66,10 +67,10 @@ export async function updateQaHud(
         const isError = toneArg === 'error' || (typeof statusArg === 'number' && statusArg >= 400);
         const isWarn = toneArg === 'warn';
         bar.style.background = isError
-          ? 'rgba(185, 28, 28, 0.94)'
+          ? 'rgba(185, 28, 28, 0.88)'
           : isWarn
-            ? 'rgba(180, 83, 9, 0.94)'
-            : 'rgba(15, 23, 42, 0.90)';
+            ? 'rgba(180, 83, 9, 0.86)'
+            : 'rgba(15, 23, 42, 0.78)';
 
         const statusBadge =
           typeof statusArg === 'number' && statusArg > 0
@@ -162,7 +163,7 @@ export function installVirtualCursor(page) {
           sbTrackEl.style.cssText = [
             'position:fixed',
             'right:3px',
-            'top:50px',
+            'top:12px',
             'bottom:12px',
             'width:9px',
             'border-radius:999px',
