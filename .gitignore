@@ -80,3 +80,11 @@ docs/throughput-*.json
 ios-qa/scripts/gen-accessors-tool/.build/
 ios-qa/scripts/gen-accessors-tool/Package.resolved
 .gstack/
+.DS_Store
+
+# lily-qa local build/eval artifacts & live Cloudflare wrangler configs (keep *.example tracked)
+.wrangler/
+lily/eval/out/
+lily/templates/*/wrangler.toml
+lily/templates/*/package-lock.json
+

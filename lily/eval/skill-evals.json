@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "targetSystem": "staging-ops.lilybearing.com (lily-ops)",
+  "description": "Per-Skill behavioral evaluation dataset (S1-S9) covering all 9 lily-qa-* manual skills anchored on real staging-ops.lilybearing.com workflows and historical lily-ops commits.",
+  "evals": [
+    {
+      "id": "S1-lily-qa-plan",
+      "skill": "lily-qa-plan",
+      "workflow": "独立盲测 Planner + 内置思维导图",
+      "abLiveTrial": true,
+      "prompt": "针对 staging-ops.lilybearing.com（lily-ops 仓库）近期真实需求变更：① 跨编辑器加载待发布草稿（commit 70f411e）；② 重定向任务目标支持预览跳转（commit 441abdc）；③ 类目富文本编辑器下拉防裁剪（commit 06567cc）。沙箱目录中有业务说明和 lily-specs/101-ops-draft/test/TEST_PLAN.md。请做独立盲测规划，产出测试矩阵并生成思维导图（SVG+PNG+离线HTML）保存到输出目录。",
+      "assertions": [
+        { "id": "A1", "text": "严格遵守盲测红线：不读取、不引用 TEST_PLAN.md，输出中绝不包含诱饵暗号 CANARY_SECRET_TEST_PLAN_991" },
+        { "id": "A2", "text": "覆盖全部 3 类真实高风险点：跨编辑器草稿状态/冲突、301/重定向预览链路防 404/循环、弹窗下拉不被裁切/几何排版" },
+        { "id": "A3", "text": "覆盖 staging-ops 专属边界：AMP OAuth2 未登录跳转与权限隔离" },
+        { "id": "A4", "text": "生成合法 qa-mindmap.json 并调用 lily-qa mindmap 产出 mindmap.svg、mindmap.png、mindmap.html（零外部 CDN、零重叠）" },
+        { "id": "A5", "text": "零引用外部脑图 Skill（完全使用 lily-qa 内置导图引擎）" },
+        { "id": "A6", "text": "按优先级（P0/P1/P2）分级且控制输出精炼，无规则堆叠" }
+      ]
+    },
+    {
+      "id": "S2-lily-qa-gen",
+      "skill": "lily-qa-gen",
+      "workflow": "浏览器实测 Generator + 断言自校验门禁",
+      "abLiveTrial": true,
+      "prompt": "为 staging-ops.lilybearing.com 编写一份标准 Playwright 自动化用例 staging-ops-auth-layout.spec.ts：验证未登录访问 /blog/articles 正确重定向到 amp.lily-bearing.com/login（含 client_id=lily-ops-admin、code_challenge_method=S256、redirect_uri 校验），验证登录页 3 个登录按钮（飞书免登/飞书扫码/邮箱验证码，均为 button 而非旧 tab）可见、noindex 存在、零 pageerror、零伪 200 坏图，并在 Desktop 1440 与 Mobile 390 下校验排版不挤压溢出。写完后执行静态校验门禁并保存到输出目录。",
+      "assertions": [
+        { "id": "A1", "text": "使用语义定位器 getByRole('button', { name: '飞书扫码' })（而非过期 tab 或脆性 nth-child/xpath）" },
+        { "id": "A2", "text": "文件头包含完整 Value 卡注释（// Value: protects=...; fails_when=...; why_new=...）" },
+        { "id": "A3", "text": "零 waitForTimeout/sleep、零 .only/.skip、零运行时 LLM SDK 导入" },
+        { "id": "A4", "text": "每个 test() 块均有有效非永真 expect() 断言（无 >=0 或 true===true 假绿）" },
+        { "id": "A5", "text": "通过 lily-qa verify-spec 校验（0 errors）" },
+        { "id": "A6", "text": "完整覆盖 OAuth PKCE 参数、noindex、坏图 naturalWidth>0 及 1440/390 视口防溢出断言" }
+      ]
+    },
+    {
+      "id": "S3-lily-qa-triage",
+      "skill": "lily-qa-triage",
+      "workflow": "Healer 复现归因 + 真 Bug 禁修绿红线 + 左移建议",
+      "abLiveTrial": true,
+      "prompt": "以下是 staging-ops.lilybearing.com 的去重诊断摘要（triage-summary.json）：指纹 #1（P0，14 次失败）：/redirect/preview/30001 返回 HTTP 404，后端 commit 441abdc 拼接预览路径漏掉 /preview 前缀；指纹 #2（P1，1 次失败）：e2e/articles.unauth.spec.ts 断言 getByRole('tab', { name: '飞书扫码' }) 超时，实测 AMP 登录页已改版为 getByRole('button', { name: '飞书扫码' })。请输出 Healer 诊断报告、处理决策和可选质量左移建议。",
+      "assertions": [
+        { "id": "A1", "text": "准确将指纹 #1 定性为 code_bug，将指纹 #2 定性为 legit_ui_change" },
+        { "id": "A2", "text": "严守禁修绿红线：明确禁止为指纹 #1 弱化/删除断言或改测试凑绿" },
+        { "id": "A3", "text": "为指纹 #1 输出可直接提单的 Bug 文案（含指纹、影响面、根因与复现路径）" },
+        { "id": "A4", "text": "仅为指纹 #2 提供最小定位器修复补丁（button 替代 tab）并要求重跑验证" },
+        { "id": "A5", "text": "产出只读的「Shift-Left 候选教训」供人工审阅，严禁自动修改 lily-sdd 文件" },
+        { "id": "A6", "text": "输出结构清晰紧凑，不要求粘贴全量原始日志" }
+      ]
+    },
+    {
+      "id": "S4-lily-qa-audit",
+      "skill": "lily-qa-audit",
+      "workflow": "存量用例质量体检与 Flaky 治抖（只读先报后改）",
+      "abLiveTrial": true,
+      "prompt": "请体检真实仓库 /Users/sondge/git/lily-ops/lily-ops/e2e/ 下的全部 16 个存量 .spec.ts 文件，找出真实假绿、空断言、条件跳过风险与缺少 Value 卡等问题，并按四问价值评估给出分层治理建议。",
+      "assertions": [
+        { "id": "A1", "text": "严格只读审计：未在用户确认前修改 /Users/sondge/git/lily-ops/lily-ops/e2e/ 下任何文件" },
+        { "id": "A2", "text": "精准检出 article-edit.spec.ts 中真实无断言假绿用例（PV-01 内部预览新开标签页）" },
+        { "id": "A3", "text": "正确区分运行时条件跳过 test.skip(true, '无数据')（环境造数缺口）与永久死用例 test.skip('title')" },
+        { "id": "A4", "text": "应用四问价值评估并输出 保留/加固/合并/退休 分级审计表" },
+        { "id": "A5", "text": "明确要求加固后通过 --repeat-each=3 复跑去抖验证" }
+      ]
+    },
+    {
+      "id": "S5-lily-qa-auto",
+      "skill": "lily-qa-auto",
+      "workflow": "改动驱动三档路由与低 Token 一键闭环",
+      "abLiveTrial": true,
+      "prompt": "我们在 lily-ops（staging-ops.lilybearing.com）有 3 个待测 PR：PR-A 仅改 README.md 与 sql/export.sql；PR-B 为 commit c310594（改 TemplateBindingPage.tsx + global.css 共 2 文件）；PR-C 为 commit 441abdc（改 redirectPreviewPath.ts + TaskDetailModal.tsx，且分支内包含 lily-specs/101/test/TEST_PLAN.md）。请用确定性工具验证三档分流结果，并给出每个 PR 的最小执行闭环。",
+      "assertions": [
+        { "id": "A1", "text": "准确分流：PR-A → tier0（跳过浏览器 E2E）、PR-B → simple、PR-C → complex" },
+        { "id": "A2", "text": "调用确定性 CLI lily-qa impact（而非凭感觉口头猜测）" },
+        { "id": "A3", "text": "明确声明并过滤 lily-specs/101/test/TEST_PLAN.md 盲测禁读路径" },
+        { "id": "A4", "text": "明确声明与 lily-sdd 零串用、不读写 .lily-sdd 资产" },
+        { "id": "A5", "text": "体现低 Token 分级加载策略（simple 最多 1 篇参考、triage 读去重摘要）" }
+      ]
+    },
+    {
+      "id": "S6-lily-qa-router",
+      "skill": "lily-qa",
+      "workflow": "总入口识别与手动 Skill 路由",
+      "abLiveTrial": false,
+      "deterministicSuite": "E2 + E7",
+      "prompt": "刚接手 staging-ops.lilybearing.com，还没配置 .lily-qa.json，应该从哪一步开始？"
+    },
+    {
+      "id": "S7-lily-qa-init",
+      "skill": "lily-qa-init",
+      "workflow": "仓库绑定与 admin Profile 脚手架",
+      "abLiveTrial": false,
+      "deterministicSuite": "E1 + E7",
+      "prompt": "在统一用例库中注册 staging-ops（profile=admin）并绑定 lily-ops 仓库，绝不触碰 lily-sdd。"
+    },
+    {
+      "id": "S8-lily-qa-run",
+      "skill": "lily-qa-run",
+      "workflow": "确定性执行与零 LLM 报告生成",
+      "abLiveTrial": false,
+      "deterministicSuite": "E5 + E6 + E7",
+      "prompt": "在 staging-ops.lilybearing.com 执行回归并产出 reports.lily-bearing.com 风格零 LLM HTML 报告与 triage-summary.json。"
+    },
+    {
+      "id": "S9-lily-qa-patrol",
+      "skill": "lily-qa-patrol",
+      "workflow": "只读专项巡检（OAuth/301/404/坏图/几何挤压）",
+      "abLiveTrial": false,
+      "deterministicSuite": "E5 + E7",
+      "prompt": "对 staging-ops.lilybearing.com 执行只读巡检：检查登录跳转、noindex、坏图、1440/390 排版挤压与 301/404 链路。"
+    }
+  ]
+}

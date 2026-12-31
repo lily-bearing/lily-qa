@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>浏览器三段式闭环与全内置四周发散思维导图 · LILY QA 自动化测试体系</title>
+  <style>:root{--ink:#112b50;--muted:#536780;--line:#dce5ee;--paper:#fff;--blue:#2463bb;--blue-soft:#eaf2ff;--orange:#ec5a36;--orange-soft:#fff3eb;--soft:#f5f8fc;--mint:#1b7a62;--mint-soft:#e8f6f0;--purple:#6d4ea1;--purple-soft:#f3effa;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;color:var(--ink);background:var(--paper);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.8;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+button,summary{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 14px;color:var(--ink)}button:hover{background:var(--soft)}
+.layout{max-width:1520px;margin:auto;display:grid;grid-template-columns:224px minmax(0,1fr);gap:54px;padding:0 42px}
+.rail{position:sticky;top:0;height:100vh;padding:34px 0 24px;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.brand{font-weight:850;font-size:29px;letter-spacing:-1px;color:var(--ink)}.brand span{color:var(--orange)}
+.rail small{color:var(--muted);font-size:12px}
+.rail nav{margin-top:24px;padding-right:18px;display:grid;gap:6px;overflow-y:auto}
+.rail nav a{display:flex;gap:11px;align-items:center;padding:9px 10px;border-radius:6px;color:var(--muted);font-size:13.5px;line-height:1.45}
+.rail nav b{font:600 11.5px var(--mono);color:#8397b1;min-width:20px}
+.rail nav a.active{color:var(--blue);background:var(--blue-soft);font-weight:700}
+.rail-foot{margin-top:auto;padding:18px 18px 0 0;font-size:12px;color:var(--muted);line-height:1.65;border-top:1px solid var(--line)}
+main{min-width:0}
+.lesson-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line);font-size:13px}
+.lesson-nav a{display:inline-flex;align-items:center;min-height:38px;padding:6px 14px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+.lesson-nav a:last-child{color:var(--blue);background:var(--soft)}.lesson-nav .position{font-size:12px;color:var(--muted)}
+.lesson-nav.bottom{margin:0 0 36px;border-top:1px solid var(--line);border-bottom:0}
+header{padding:42px 0 32px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;font-weight:700;color:var(--blue);letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(30px,3.1vw,48px);line-height:1.26;margin:14px 0 18px;letter-spacing:-1.2px}h1 em{font-style:normal;color:var(--blue)}
+.lead{font-size:18.5px;font-weight:500;margin:0 0 14px;color:var(--ink);max-width:880px}
+.intro-note{font-size:13.5px;color:var(--muted);max-width:880px;margin:0}
+.toolbar{display:flex;align-items:center;gap:14px;margin-top:20px;font-size:13px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:24px 0 6px}
+.stats div{padding:16px 12px 16px 0}.stats strong{display:block;font-size:27px;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stats div:last-child strong{color:var(--orange)}.stats span{font-size:12px;color:var(--muted)}
+.method{padding:42px 0;border-bottom:1px solid var(--line)}
+.section-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:22px}
+.number{font:750 30px/1.35 var(--mono);color:#afc7e3;min-width:44px}
+h2{font-size:27px;line-height:1.4;margin:0 0 6px}h3{margin:0;font-size:18px;line-height:1.55}
+.section-description{color:var(--muted);font-size:15.5px;line-height:1.85;margin:0;max-width:880px}
+.visual{margin:20px 0 24px;background:#f8fafd;border:1px solid #e2eaf4;border-radius:12px;padding:18px 16px 12px;overflow-x:auto}
+.visual svg{display:block;width:100%;height:auto;min-width:640px}
+.visual figcaption{font-size:12.5px;color:var(--muted);padding:10px 4px 2px;line-height:1.7}
+.card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px}
+.card{min-width:0;border:1px solid var(--line);border-radius:11px;padding:21px;background:#fff;display:flex;flex-direction:column}
+.card:last-child:nth-child(odd){grid-column:1/-1}
+.card-heading{display:flex;gap:10px;align-items:center}
+.card-index{font:600 11px/1.5 var(--mono);color:var(--blue);background:var(--blue-soft);padding:3px 8px;border-radius:4px;white-space:nowrap}
+.tone-orange .card-index{color:#a2551e;background:var(--orange-soft)}
+.tone-purple .card-index{color:var(--purple);background:var(--purple-soft)}
+.tone-mint .card-index{color:var(--mint);background:var(--mint-soft)}
+.problem{font-size:14.2px;color:var(--muted);line-height:1.85;margin:10px 0 14px}
+.meta-list{margin:0 0 14px;padding-left:18px;font-size:13.5px;color:#354e6b;line-height:1.85}
+.meta-list li{margin:4px 0}
+.terminal{margin:12px 0 0;border:1px solid #303640;border-radius:9px;background:#191c22;overflow:hidden}
+.terminal-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;background:#242831;border-bottom:1px solid #323844;color:#b4c0d0;font:11.5px var(--mono)}
+.dots{display:flex;gap:6px;align-items:center}.dots i{display:block;width:9px;height:9px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.copy-btn{background:#323846;border:1px solid #4d5668;color:#eef3f9;font-size:11.5px;padding:3px 9px;border-radius:5px}
+.copy-btn:hover{background:#434c5e}
+.terminal pre{margin:0;padding:14px 16px 16px;color:#e6ebf2;font:12.6px/1.85 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.field{color:#81d4fa}.ok{color:#6ee7b7}.warn{color:#fcd34d}.bad{color:#fca5a5}.cm{color:#8fa38f}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}
+.panel{border-radius:14px;padding:24px;border:1.5px solid #b5d0ef;background:#f2f8ff}
+.panel.warm{border-color:#fbc79f;background:#fff8f2}
+.panel h3{font-size:21px;margin:0 0 14px;color:var(--ink)}
+.panel ul{margin:0;padding-left:20px;font-size:14px;color:#334e6c;line-height:1.9}
+.panel li{margin:8px 0}
+.callout{margin:20px 0;padding:16px 20px;border-left:3.5px solid var(--mint);background:var(--mint-soft);border-radius:0 8px 8px 0;font-size:14.2px;color:#17473a;line-height:1.85}
+.callout.warn-box{border-left-color:var(--orange);background:var(--orange-soft);color:#6c2e12}
+.gov-list{display:grid;gap:18px;margin-top:14px}
+.gov-item{padding:22px 24px;border:1px solid var(--line);border-radius:10px;background:#fafcff}
+.stage-num{font:700 12px var(--mono);color:var(--blue);background:var(--blue-soft);padding:3px 8px;border-radius:5px;margin-right:10px}
+.quote{margin:12px 0 6px;padding:14px 18px;border-left:3px solid var(--blue);background:#edf4fd;border-radius:0 6px 6px 0}
+.quote::before{content:attr(data-kind);display:block;color:var(--blue);font:700 10.5px/1.6 var(--mono);letter-spacing:.7px;margin-bottom:6px}
+.quote p{margin:0;font-size:14px;color:#244364;line-height:1.85}
+details.example{border:1px solid var(--line);border-radius:10px;margin-top:18px;overflow:hidden;background:#fff}
+details.example summary{padding:15px 18px;background:#f7faff;cursor:pointer;font-weight:650;font-size:14.5px;display:flex;align-items:center;gap:10px;list-style:none}
+details.example summary::-webkit-details-marker{display:none}
+details.example summary::before{content:'+';color:var(--blue);font-size:20px;font-weight:600;line-height:1}
+details.example[open] summary::before{content:'−'}
+details.example .ex-body{padding:16px 18px 20px;border-top:1px solid var(--line);font-size:14px;color:#354e6b}
+.table-wrap{overflow-x:auto;margin:16px 0}
+table.spec{width:100%;border-collapse:collapse;font-size:13.6px;min-width:640px}
+table.spec th,table.spec td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.75}
+table.spec th{font-size:12px;color:var(--muted);background:var(--soft);font-weight:700}
+p code,li code,td code{font-family:var(--mono);font-size:.87em;background:#eef3f8;padding:2px 5px;border-radius:4px;color:#0f2942}
+.classifier{margin-top:22px;padding:22px 24px;border:1px solid #c7dcef;border-radius:12px;background:#f6faff}
+.classifier h3{margin:0 0 8px}.classifier>p{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.scenarios{display:flex;flex-wrap:wrap;gap:9px}
+.scenarios button{font-size:13px;padding:8px 13px;border-radius:7px;background:#fff}
+.scenarios button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.scenario-out{margin-top:16px;padding-top:16px;border-top:1px solid #cad8e8;display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:start}
+.tier-pill{display:inline-block;padding:6px 12px;border-radius:8px;font:700 15px var(--mono);text-align:center}
+.tier-0{background:#e2e8f0;color:#334155}.tier-s{background:var(--mint-soft);color:var(--mint)}.tier-c{background:var(--orange-soft);color:#b93815}
+.closing{padding:30px 0}.closing strong{font-size:21px;line-height:1.65}.closing p{font-size:13px;color:var(--muted);margin:10px 0 0}
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--blue);z-index:20}
+@media(max-width:1000px){.card-grid,.compare-grid{grid-template-columns:1fr}.card:last-child:nth-child(odd){grid-column:auto}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:740px){.layout{display:block;padding:0 18px}.rail{position:static;height:auto;padding:20px 0 10px;border-right:0;border-bottom:1px solid var(--line)}.rail nav{display:flex;overflow-x:auto;margin-top:10px;padding:0 0 6px}.rail nav a{white-space:nowrap}.rail-foot{display:none}.scenario-out{grid-template-columns:1fr}}
+@media print{.rail,.lesson-nav,.toolbar,.progress,.copy-btn,.classifier{display:none!important}.layout{display:block;padding:0}}</style>
+</head>
+<body id="top">
+  <div class="progress"></div>
+  <div class="layout">
+    <aside class="rail">
+      <a class="brand" href="#top">Loop<span>.</span></a>
+      <small>Planner / Generator / Healer + 脑图</small>
+      <nav><a href="#loop"><b>01</b>三段式浏览器闭环</a><a href="#drivers"><b>02</b>三层自适应驱动</a><a href="#mindmap-arch"><b>03</b>内置脑图引擎架构</a><a href="#mindmap-json"><b>04</b>完整 JSON 与安全门禁</a></nav>
+      <div class="rail-foot">LILY QA 之术 · 05 / 07</div>
+    </aside>
+    <main>
+      <nav class="lesson-nav"><a href="skills-catalog.html">← 上一篇：9 个手动 Skill 详单</a><span class="position">05 / 07 · 浏览器实测与可视化脑图</span><a href="../qi/cli-and-suites.html">下一篇：CLI 与统一用例库 →</a></nav>
+      <header>
+        <div class="eyebrow">BROWSER-IN-THE-LOOP & SELF-CONTAINED MINDMAP ENGINE</div>
+        <h1>浏览器实测与脑图<br><em>先画覆盖图，再踩真页面固化代码</em></h1>
+        <p class="lead">深度融合微软官方 Playwright Test Agents 三段式（Planner / Generator / Healer）+ <code>@playwright/cli</code> 轻量快照 + 全内置零浏览器四周发散脑图引擎。</p>
+        
+        
+        <div class="toolbar"><button id="print" type="button">打印 / 保存 PDF</button><a href="#loop">开始阅读正文 ↓</a></div>
+      </header>
+      
+      <section class="method" id="loop">
+        <div class="section-head"><span class="number">01</span><div><h2>Planner → Generator → Healer 三段式闭环</h2><p class="section-description">解决传统 AI 写自动化测试的两大顽疾：① 凭空编造定位器；② 跑挂了胡乱改断言把真 Bug 修绿。</p></div></div>
+        <figure class="visual">
+          <svg viewBox="0 0 940 160" xmlns="http://www.w3.org/2000/svg">
+            <defs><marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#2463bb"/></marker></defs>
+            <rect x="16" y="22" width="270" height="106" rx="10" fill="#eaf2ff" stroke="#9cc0ee"/>
+            <text x="34" y="48" font-size="14" font-weight="700" fill="#112b50">1. Planner（/lily-qa-plan）</text>
+            <text x="34" y="72" font-size="12" fill="#35506f">• 读需求/设计/diff（禁读 TEST_PLAN）</text>
+            <text x="34" y="92" font-size="12" fill="#35506f">• @playwright/cli 轻量探路抓 ARIA 树</text>
+            <text x="34" y="112" font-size="12" fill="#35506f">• 产出 qa-mindmap.json → 渲染三件套</text>
+            <path d="M286 75 H328" stroke="#2463bb" stroke-width="2" marker-end="url(#a2)"/>
+
+            <rect x="336" y="22" width="276" height="106" rx="10" fill="#e8f6f0" stroke="#9cd6be"/>
+            <text x="354" y="48" font-size="14" font-weight="700" fill="#115241">2. Generator（/lily-qa-gen）</text>
+            <text x="354" y="72" font-size="12" fill="#205f4d">• 边踩真实页面边核验语义定位器与回执</text>
+            <text x="354" y="92" font-size="12" fill="#205f4d">• 固化 0-LLM 标准 Playwright .spec.ts</text>
+            <text x="354" y="112" font-size="12" fill="#205f4d">• 过 verify-spec + 反证防假绿 + 3遍复跑</text>
+            <path d="M612 75 H654" stroke="#2463bb" stroke-width="2" marker-end="url(#a2)"/>
+
+            <rect x="662" y="22" width="262" height="106" rx="10" fill="#fff3eb" stroke="#f7c8a0"/>
+            <text x="680" y="48" font-size="14" font-weight="700" fill="#8b330c">3. Healer（/lily-qa-triage）</text>
+            <text x="680" y="72" font-size="12" fill="#6b4428">• 读去重 triage-summary.json</text>
+            <text x="680" y="92" font-size="12" fill="#6b4428">• 带浏览器复现并做四分法终判</text>
+            <text x="680" y="112" font-size="12" font-weight="700" fill="#b91c1c">• 真 Bug 严禁修绿！仅合法改版修用例</text>
+          </svg>
+          <figcaption>图 3：浏览器三段式闭环与 Healer 禁修绿红线。</figcaption>
+        </figure>
+      </section>
+
+      <section class="method tone-mint" id="drivers">
+        <div class="section-head"><span class="number">02</span><div><h2>三层自适应浏览器驱动与 <code>@playwright/cli</code> 省 Token 实操</h2><p class="section-description">按 Token 成本与本机环境自动路由，绝不要求全员配复杂 MCP 或编译二进制。</p></div></div>
+        <div class="table-wrap"><table class="spec">
+          <thead><tr><th>优先级</th><th>浏览器后端</th><th>适用场景</th><th>为什么这样排</th></tr></thead>
+          <tbody>
+            <tr><td><strong>首选</strong></td><td><code>@playwright/cli</code></td><td>日常探路、抓精简 ARIA 语义快照、核验 Console/Network</td><td>命令行按需吐出最小交互树，比常驻 MCP 省 60%~80% Token，零编译</td></tr>
+            <tr><td><strong>次选</strong></td><td><code>gstack browse</code></td><td>高密度连续多页踩点与巡检</td><td>持久化无头守护进程复用会话（仅本地已编译 <code>browse/dist/browse</code> 时启用）</td></tr>
+            <tr><td><strong>兜底</strong></td><td>宿主内置浏览器</td><td>需要肉眼检查复杂样式或人工登录辅助</td><td>直接利用 Antigravity 等宿主可视化浏览器视图</td></tr>
+          </tbody>
+        </table></div>
+        <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>@playwright/cli 极省 Token 探路会话示例</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="cm"># 1. 打开目标预发详情页</span>
+npx @playwright/cli open https://pre.lily-bearing.com/products/6205-2rs
+<span class="cm"># 2. 仅抓精简 ARIA 交互快照（几十行替代几万行原始 HTML）</span>
+npx @playwright/cli snapshot
+<span class="cm"># 3. 按快照 ref 真实点击切变体、核验 Console 报错与网络回执</span>
+npx @playwright/cli click e14
+npx @playwright/cli console --level error
+npx @playwright/cli network --filter "/api/"
+npx @playwright/cli close</code></pre></div>
+      </section>
+
+      <section class="method tone-purple" id="mindmap-arch">
+        <div class="section-head"><span class="number">03</span><div><h2>全内置四周发散思维导图引擎（<code>lily/src/mindmap/</code>）</h2><p class="section-description"><strong>100% 自包含，绝不引用任何外部绘图 Skill</strong>；纯 Node 零浏览器毫秒级一次输出三件套（<code>mindmap.svg</code> + <code>mindmap.png</code> + 离线交互 <code>mindmap.html</code>）。</p></div></div>
+        <div class="card-grid">
+          <article class="card">
+            <div class="card-heading"><span class="card-index">LAYOUT</span><h3>4 种布局与零重叠几何不变量</h3></div>
+            <p class="problem">解决传统向右单树在 30~200 个用例时拉成长条、一屏看不清的问题：</p>
+            <ul class="meta-list">
+              <li><code>auto</code>（默认）：分支 ≥ 4 或（3 分支且节点 ≥ 18）自动选 <code>four-way</code>；≥ 2 分支且节点 ≥ 9 选 <code>balanced</code>；其余 <code>tree-right</code>。</li>
+              <li><code>four-way</code> 四周发散：按子树权重降序，最重 2 翼分左右（水平树展开），较轻翼分上下（L2 横排 + L3 竖列紧排），且上下翼纵坐标严格偏移至 <code>|y| &gt;= max(rootH/2, sideHalfH) + wingGapY</code>，<strong>自动化单测强制断言所有节点 AABB 包围盒两两零重叠</strong>。</li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="card-heading"><span class="card-index">RASTER</span><h3>零浏览器 4 级 PNG 栅格化 + 离线交互 HTML</h3></div>
+            <p class="problem">不依赖 Chromium，纯 Node 自动探测最优矢量栅格化后端并校验 8 字节 PNG 魔数与 IHDR 尺寸：</p>
+            <ul class="meta-list">
+              <li><strong>多后端探测链</strong>：<code>@resvg/resvg-js</code> → 动态 <code>sharp</code> → 系统 <code>rsvg-convert</code> → macOS <code>qlmanage</code>（均不可用时传 <code>--no-png</code> 并由 <code>mindmap.html</code> 前端一键 Canvas 2x 导出 PNG）。</li>
+              <li><strong>双产物全展开契约</strong>：静态 <code>mindmap.svg</code> 与 <code>mindmap.png</code> 始终强制全展开；<code>mindmap.html</code> 尊重 JSON 初始 <code>collapsed</code>，支持点击 <code>−/+N</code> 折叠、4 布局切换、搜索自动展开祖先、快捷键（<code>E/1/2/3/F//</code>）。</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="method" id="mindmap-json">
+        <div class="section-head"><span class="number">04</span><div><h2>完整 JSON 模板、24 语义图标与 SVG 安全门禁</h2><p class="section-description">AI 只需输出几十行紧凑 JSON（几百 Token），确定性引擎完成全部排版、图标渲染、XSS 安全门禁与三件套落盘。</p></div></div>
+        <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>完整 qa-mindmap.json 与 CLI 生成命令</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="cm">// 支持优先级 priority: P0|P1|P2，状态 status: done|wip|risk|pass|fail</span>
+<span class="cm">// 内置 24 本地零外链图标：target, shield, warning, check-circle, filter, gauge, activity, git-branch, lock, code, layers, zap, bug, globe, image, search, database, cpu, sparkles, clipboard, compass, flame, clock, key</span>
+{
+  "type": "mindmap",
+  "title": "主站详情页改版 QA 用例覆盖",
+  "subtitle": "lily-php-service · complex 档 · 2026-12-28",
+  "layout": "auto",
+  "root": {
+    "id": "root", "label": "PDP 详情页改版验证", "icon": "target",
+    "children": [
+      {
+        "id": "b1", "label": "输入边界与空值契约", "icon": "warning", "collapsed": true,
+        "children": [
+          { "id": "c1", "label": "空品牌/空分类 0 产品优雅降级", "priority": "P0", "status": "done" },
+          { "id": "c2", "label": "查询参数数组注入 ?q[x]=bearing 零异常", "priority": "P0", "status": "done" }
+        ]
+      },
+      {
+        "id": "b2", "label": "路由 301/404 与 SEO", "icon": "globe",
+        "children": [
+          { "id": "c3", "label": "旧链单跳 301->200 保留 gclid 且零 301->404", "priority": "P0", "status": "done" },
+          { "id": "c4", "label": "HTML <= 200KB 且首屏主图禁 loading=lazy", "priority": "P1", "status": "wip" }
+        ]
+      }
+    ]
+  }
+}
+
+<span class="field"># 一键渲染（实测 25 节点约 300ms 出全三件套）：</span>
+node ~/.lily-qa/runtime/bin/lily-qa.mjs mindmap qa-mindmap.json --out ./mindmap-out</code></pre></div>
+        <div class="callout"><strong>精准 SVG 安全门禁（<code>inspectSvgSafety</code>）</strong>：全文强制拦截 <code>&lt;script&gt;</code>、<code>&lt;foreignObject&gt;</code>、<code>&lt;image&gt;</code>、<code>&lt;iframe&gt;</code>；剥离 <code>&lt;text&gt;</code> 纯文本内容后拦截 <code>on*=</code>、<code>javascript:</code>、<code>@import</code> 与外部 <code>href/src/url(...)</code>——既保 100% 离线安全，又完美放行根 <code>xmlns</code> 和测试用例文案里的 URL / XSS 边界字符串（如 <code>?only=1</code>、<code>onerror=alert(1)</code>）。</div>
+      </section>
+    
+      <footer class="closing"><strong>脑图让覆盖面一目了然，浏览器实测让每条用例言之有物。</strong></footer>
+      <nav class="lesson-nav bottom"><a href="skills-catalog.html">← 上一篇：9 个手动 Skill 详单</a><span class="position">05 / 07 · 浏览器实测与可视化脑图</span><a href="../qi/cli-and-suites.html">下一篇：CLI 与统一用例库 →</a></nav>
+    </main>
+  </div>
+  <script>
+  (function(){
+    const secs=[...document.querySelectorAll('.method')],links=[...document.querySelectorAll('.rail nav a')];
+    function upd(){
+      let cur=secs[0];
+      for(const s of secs) if(s.getBoundingClientRect().top<=innerHeight*0.3) cur=s;
+      links.forEach(a=>a.classList.toggle('active',cur && a.hash==='#'+cur.id));
+      const max=document.documentElement.scrollHeight-innerHeight;
+      const bar=document.querySelector('.progress');
+      if(bar) bar.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%';
+    }
+    addEventListener('scroll',upd,{passive:true});upd();
+    const p=document.getElementById('print');if(p) p.addEventListener('click',()=>window.print());
+    document.querySelectorAll('.copy-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const pre=btn.closest('.terminal').querySelector('pre');
+        if(!pre) return;
+        navigator.clipboard?.writeText(pre.innerText).then(()=>{
+          const old=btn.textContent;btn.textContent='已复制 ✓';setTimeout(()=>btn.textContent=old,1200);
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>

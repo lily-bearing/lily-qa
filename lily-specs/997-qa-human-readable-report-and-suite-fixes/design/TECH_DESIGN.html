@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN" data-generated-by="lily-render-design-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>QA 报告人话诊断与套件防漏报修复 · 技术方案</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=account_tree,code,fact_check,folder,route&amp;display=block">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <script defer src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --project-accent: #0f2942;
+      --accent: var(--project-accent);
+      --page: #f6f7f9;
+      --panel: #ffffff;
+      --soft: #eff2f6;
+      --ink: #111827;
+      --muted: #4b5563;
+      --line: #d9dee7;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--page);
+      color: var(--ink);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --project-accent: #60a5fa;
+        --page: #11161f;
+        --panel: #1a212d;
+        --soft: #222b3a;
+        --ink: #edf0f5;
+        --muted: #b1bdd0;
+        --line: #364152;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 76rem;
+      margin: 0 auto;
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+      line-height: 1.7;
+      accent-color: var(--accent);
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .25em; }
+    p, ul { margin: .6rem 0 0; }
+    h1, h2, h3 { margin: 0; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 3.8vw, 3.1rem); letter-spacing: -.03em; text-wrap: balance; }
+    h2 { font-size: clamp(1.35rem, 2.6vw, 1.8rem); }
+    h3 { font-size: 1.08rem; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: clamp(1.25rem, 4vw, 3rem);
+      align-items: center;
+      padding-block: clamp(2.2rem, 6vw, 4.5rem) clamp(1.5rem, 4vw, 2.8rem);
+      border-top: 4px solid var(--accent);
+    }
+    .eyebrow { margin: 0 0 .7rem; color: var(--muted); font-size: .85rem; font-weight: 650; }
+    .lead { max-width: 34em; margin-top: .9rem; color: var(--muted); font-size: 1.05rem; }
+    .hero-graphic, .diagram, .table-scroll {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--panel);
+    }
+    .hero-graphic { margin: 0; padding: clamp(.6rem, 1.6vw, 1.15rem); }
+    .hero-graphic svg { display: block; width: 100%; height: auto; color: var(--ink); }
+    .hero-graphic .track { fill: none; stroke: var(--line); }
+    .hero-graphic .route { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+    .hero-graphic .arrow { fill: var(--accent); }
+    .hero-graphic .node { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+    .hero-graphic .node-primary { fill: var(--soft); stroke: var(--accent); stroke-width: 2; }
+    .hero-graphic .node-kind { fill: var(--muted); font-size: 14px; }
+    .hero-graphic .node-label { fill: currentColor; font-size: 19px; font-weight: 650; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem 1.25rem;
+      padding-block: .8rem;
+      border-block: 1px solid var(--line);
+      font-size: .92rem;
+    }
+    main { padding-bottom: 4rem; }
+    section { padding-block: clamp(1.55rem, 4vw, 2.6rem); border-bottom: 1px solid var(--line); }
+    section > p, section > ul { max-width: 60em; }
+    section > h3 { margin-top: 1.35rem; }
+    figure { margin: 1rem 0 0; }
+    .diagram, .table-scroll { padding: clamp(.75rem, 2vw, 1.25rem); }
+    .diagram-output, .table-scroll, pre { overflow-x: auto; }
+    .diagram-output > svg {
+      display: block;
+      width: clamp(calc(var(--diagram-width) * .85), 100%, var(--diagram-width));
+      max-width: none !important;
+      height: auto;
+      margin-inline: auto;
+    }
+    figcaption, summary { color: var(--muted); font-size: .9rem; }
+    .diagram-output:not([hidden]) + figcaption { margin-top: .8rem; }
+    summary { cursor: pointer; margin-top: .45rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: .55rem .75rem; border-bottom: 1px solid var(--line); vertical-align: top; font-size: .92rem; }
+    pre, code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+    pre {
+      margin: .7rem 0 0;
+      padding: .9rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: var(--soft);
+      font-size: .86rem;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+    pre > code.hljs { padding: 0; background: transparent; }
+    :not(pre) > code { overflow-wrap: anywhere; }
+    .material-symbols-outlined { display: none; }
+    .symbols-ready .material-symbols-outlined {
+      display: inline-block;
+      margin-inline-end: .4rem;
+      vertical-align: -.12em;
+      color: var(--muted);
+      font: normal 1.25rem/1 "Material Symbols Outlined";
+      font-feature-settings: "liga";
+      white-space: nowrap;
+    }
+    @media (max-width: 46rem) {
+      .hero { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">技术方案 · 开发者审阅</p>
+      <h1>QA 报告人话诊断与套件防漏报修复</h1>
+      <p class="lead">零 LLM 确定性把原始断言 Diff 提炼为「问题 / 影响 / 建议」三秒可读诊断卡，同时根治响应式假绿、裂图误分级、步骤重复与结果互覆盖 5 项工程漏洞。</p>
+    </div>
+    <figure class="hero-graphic">
+      <svg viewBox="0 0 530 230" role="img" aria-labelledby="hero-title hero-desc">
+        <title id="hero-title">QA 报告人话诊断与取证管线</title>
+        <desc id="hero-desc">套件精确采集与隔离结果进入确定性分诊与人话诊断引擎，最终同时输出3秒可读HTML与完整AI静态JSON</desc>
+        <defs>
+          <marker id="hero-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path class="arrow" d="M0 0 L8 4 L0 8 Z"></path>
+          </marker>
+        </defs>
+        <path class="track" d="M18 43H512 M18 187H512 M265 16V214" stroke-dasharray="4 5"></path>
+        <path class="route" d="M145 116H186" marker-end="url(#hero-arrow)"></path>
+        <path class="route" d="M342 116H382" marker-end="url(#hero-arrow)"></path>
+        <rect class="node" x="14" y="81" width="130" height="70" rx="10"></rect>
+        <rect class="node-primary" x="187" y="69" width="155" height="94" rx="12"></rect>
+        <rect class="node" x="384" y="81" width="132" height="70" rx="10"></rect>
+        <g text-anchor="middle">
+          <text class="node-kind" x="79" y="105">套件取证与隔离</text>
+          <text class="node-label" x="79" y="131">i.type + HUD</text>
+          <text class="node-kind" x="265" y="105">确定性分诊引擎</text>
+          <text class="node-label" x="265" y="131">分级 + 人话提炼</text>
+          <text class="node-kind" x="450" y="105">人机双读产物</text>
+          <text class="node-label" x="450" y="131">HTML + AI JSON</text>
+        </g>
+      </svg>
+      <figcaption>从“原始断言 Diff + 假绿漏洞”收敛为“精准取证 → 0-LLM 人话诊断 → 人机双读零损失”</figcaption>
+    </figure>
+  </header>
+
+  <nav aria-label="页内目录">
+    <a href="#arch">整体架构与原则</a>
+    <a href="#diagnosis">人话诊断与精准分级</a>
+    <a href="#repro">步骤保序与 URL 清洗</a>
+    <a href="#suite">套件 5 项缺陷修复</a>
+    <a href="#files">变更清单与核心代码</a>
+  </nav>
+
+  <main>
+    <section id="arch">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">account_tree</span>整体架构与原则</h2>
+      <p>坚持 <strong>Zero-LLM 确定性报告</strong> 与 <strong>零规则堆叠</strong>（不修改 <code>verify-spec.mjs</code>），不弱化任何线上真 Bug 断言，只通过纯函数诊断与精准字段对齐完成交付。</p>
+      <figure class="diagram" data-diagram>
+        <div class="diagram-output" tabindex="0" hidden></div>
+        <figcaption>套件取证、确定性分诊与人机双读报告之间的数据流向</figcaption>
+        <details>
+          <summary>查看图源</summary>
+          <pre data-mermaid>flowchart LR
+    accTitle: QA 人话诊断与套件修复架构
+    subgraph Suite["业务测试套件"]
+        SPEC["patrol/*.spec.ts&lt;br/&gt;i.type 响应式 + 竞品号红线 + 清晰中文断言"]
+        HUD["qa-visual-hud.mjs&lt;br/&gt;记录点击前真实 fromUrl"]
+        CFG["playwright.config.ts&lt;br/&gt;LILY_QA_RESULTS_FILE 按项目隔离"]
+        SPEC --&gt; HUD
+        SPEC --&gt; CFG
+    end
+    subgraph Engine["确定性报告与分诊引擎"]
+        FP["fingerprint.mjs&lt;br/&gt;URL 清洗 + 步骤合并保序 + 裂图/软404 分级"]
+        DIAG["renderer.mjs: formatHumanDiagnosis()&lt;br/&gt;确定性提取 问题 / 影响 / 建议"]
+        RENDER["renderer.mjs: renderReportHtml()&lt;br/&gt;人话卡片 + 中文明细表 + 折叠研发排查区"]
+        FP --&gt; DIAG --&gt; RENDER
+    end
+    subgraph Output["人机双读产物"]
+        HTML["index.html（3秒读懂视图）"]
+        JSON["#qa-report-data &amp; triage-summary.json（完整原始数据）"]
+    end
+    CFG --&gt; FP
+    RENDER --&gt; HTML
+    FP --&gt; JSON</pre>
+        </details>
+      </figure>
+    </section>
+
+    <section id="diagnosis">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">fact_check</span>人话诊断与精准分级</h2>
+      <p>将主视图与研发明细严格分层：产品/业务看顶层「问题 / 影响 / 建议」三行中文结论，研发和 AI 展开底部折叠栏或直读 <code>#qa-report-data</code>。</p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>故障类型</th><th>分类与级别</th><th>人话结论（问题）</th><th>业务影响与建议</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>站内 404 死链</td><td><code>code_bug</code> / <strong>P0</strong></td><td>页面存在死链：点击「文案」跳转目标返回 HTTP 404</td><td>中断访客浏览选型；修正入口链接或补建页面</td></tr>
+            <tr><td>图片裂图</td><td><code>legacy_data</code> / <strong>P1</strong></td><td>页面发现 N 张图片无法加载（定位元素与图床地址）</td><td>页面出现破图图标；检查 <code>src</code>/懒加载与图床资源</td></tr>
+            <tr><td>SEO 软 404</td><td><code>seo_perf</code> / <strong>P1</strong></td><td>不存在路径实际返回 HTTP 200（预期 HTTP 404）</td><td>易被 Google 收录空壳页；返回真 404 或加 <code>noindex</code></td></tr>
+            <tr><td>响应式溢出/遮挡</td><td><code>layout_ui</code> / <strong>P1</strong></td><td>浮窗/窄屏整页横向溢出 +Npx（附罪魁元素）</td><td>出现横向滚动条或裁切按钮；补齐响应式宽度约束</td></tr>
+            <tr><td>加载/交互超时</td><td><code>flaky_test</code> / <strong>P2</strong></td><td>加载或交互超过 N 秒未出现预期结果</td><td>可能限流/慢响应或改版；回看录屏确认</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="repro">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">route</span>步骤保序与 URL 清洗</h2>
+      <figure class="diagram" data-diagram>
+        <div class="diagram-output" tabindex="0" hidden></div>
+        <figcaption>消除 goto 404 倒置与 [404 LIST] 重复点击的确定性归并规则</figcaption>
+        <details>
+          <summary>查看图源</summary>
+          <pre data-mermaid>sequenceDiagram
+    accTitle: 复现步骤顺序整理与去重流程
+    participant HUD as qa-visual-hud.mjs
+    participant FP as fingerprint.mjs
+    participant UI as renderer.mjs
+    HUD-&gt;&gt;FP: [QA_STEP] goto /zh-cn/ (200)
+    HUD-&gt;&gt;FP: [QA_STEP] goto /zh-cn/.../yrt-rotary/ (404)
+    HUD-&gt;&gt;FP: [QA_STEP] click「精密旋转台」fromUrl=/zh-cn/ toUrl=.../yrt-rotary/ (404)
+    HUD-&gt;&gt;FP: [404 LIST] 同目标 URL 兜底日志
+    Note over FP: 1. 清洗 URL 尾反斜杠/引号，过滤多余裸 origin&lt;br/&gt;2. 已有同目标 click 时忽略重复 [404 LIST]&lt;br/&gt;3. 将紧邻的 goto(url=X) 合并进 click(toUrl=X)
+    FP-&gt;&gt;UI: 1. 打开页面 /zh-cn/ (200) → 2. 点击链接「精密旋转台」(404)</pre>
+        </details>
+      </figure>
+    </section>
+
+    <section id="suite">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">code</span>套件 5 项缺陷修复</h2>
+      <ul>
+        <li><strong>修复响应式 <code>i.code</code> 假绿</strong>：<code>fp02-navigation.spec.ts</code> 与 <code>fp15-16-shop-infra-viewports.spec.ts</code> 改为按 <code>i.type</code> 过滤，并透传中文 <code>i.message</code>。</li>
+        <li><strong>补齐裂图/脏字中文说明</strong>：所有 <code>brokenImgs</code> / <code>dirty</code> 断言附带页面路径与异常数量说明，配合 <code>fingerprint.mjs</code> 精准归类为 P1。</li>
+        <li><strong>补齐竞品目录号零回显红线</strong>：<code>FP-06.B01</code> 增加 <code>/sr/?q=94063A326</code> 实测，核验不白屏、不 500 且不将竞品目录号当自有商品展示。</li>
+        <li><strong>多项目结果 JSON 隔离</strong>：<code>playwright.config.ts</code> 读取 <code>LILY_QA_RESULTS_FILE</code>，<code>test:ai-reply*</code> 写入独立 <code>playwright-results-ai.json</code>，避免覆盖主站结果。</li>
+        <li><strong>同步 <code>shared/qa-visual-hud.mjs</code></strong>：将点击前真实 <code>fromUrl</code> 改动同步到套件共享目录。</li>
+      </ul>
+    </section>
+
+    <section id="files">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">folder</span>变更清单与核心代码</h2>
+      <pre tabindex="0"><code class="language-diff">lily-qa/
+! lily/src/qa-visual-hud.mjs          # 点击前捕获真实 fromUrl
+! lily/src/report/fingerprint.mjs     # 裂图/软404精准分级、URL 清洗、步骤合并去重
+! lily/src/report/renderer.mjs        # formatHumanDiagnosis 三行诊断卡 + 中文明细表 + 可读视频标签
+! lily/src/report/index.mjs           # triage-summary 增补 humanSummary，明细附 shortMessage
+! lily/test/report-builder.test.mjs   # 覆盖人话诊断、分级、清洗与去重单测
+
+lily-qa-suites/
+! playwright.config.ts                # 支持 LILY_QA_RESULTS_FILE 按项目隔离结果
+! package.json                        # AI 套件独立结果文件 + 报告生成快捷脚本
+! shared/qa-visual-hud.mjs            # 同步更新后的 HUD
+! suites/www.lily-bearing.com/patrol/ # 修复 i.type 假绿、裂图中文断言与 FP-06.B01 竞品号红线</code></pre>
+
+      <h3>拟议代码：精准分级与确定性人话诊断</h3>
+      <pre tabindex="0"><code class="language-javascript">// 拟议代码：lily/src/report/fingerprint.mjs
+const isSoft404 =
+  /预期返回\s*http\s*404[^0-9]*实际返回\s*http\s*200/i.test(text) ||
+  (/expected[^0-9]*404/i.test(text) && /received[^0-9]*200/i.test(text));
+if (isSoft404) return 'seo_perf'; // 软 404 归 P1 SEO，而非 P0 服务宕机
+
+// 拟议代码：lily/src/report/renderer.mjs
+export function formatHumanDiagnosis(fp) {
+  // 按 404死链 → 裂图 → 软404 → 状态码异常 → 响应式溢出 → 超时 → 兜底
+  // 确定性返回 { summary, impact, suggestion }，原始 Diff 收纳进折叠栏
+}</code></pre>
+    </section>
+  </main>
+
+  <script type="module">
+    window.hljs?.highlightAll();
+    document.fonts.load('20px "Material Symbols Outlined"').then(fonts => {
+      if (fonts.length) document.documentElement.classList.add('symbols-ready');
+    }).catch(() => {});
+
+    const diagrams = [...document.querySelectorAll('[data-diagram]')];
+    if (diagrams.length) {
+      try {
+        const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.esm.min.mjs');
+        const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+        let pending = Promise.resolve();
+        let renderedTheme;
+
+        async function renderDiagrams() {
+          const theme = colorScheme.matches ? 'dark' : 'neutral';
+          if (theme === renderedTheme) return;
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'strict',
+            suppressErrorRendering: true,
+            htmlLabels: false,
+            theme,
+            fontFamily: getComputedStyle(document.body).fontFamily
+          });
+          for (const [index, figure] of diagrams.entries()) {
+            const output = figure.querySelector('.diagram-output');
+            const source = figure.querySelector('[data-mermaid]');
+            try {
+              const { svg } = await mermaid.render(`review-${theme}-${index + 1}`, source.textContent.trim());
+              output.innerHTML = svg;
+              const drawing = output.querySelector('svg');
+              drawing.style.setProperty('--diagram-width', `${drawing.viewBox.baseVal.width}px`);
+              output.hidden = false;
+              source.closest('details').hidden = true;
+            } catch (error) {
+              output.hidden = true;
+              source.closest('details').hidden = false;
+              console.warn('图表未能绘制', error);
+            }
+          }
+          renderedTheme = theme;
+        }
+
+        function scheduleRender() {
+          pending = pending.then(renderDiagrams);
+        }
+
+        colorScheme.addEventListener('change', scheduleRender);
+        scheduleRender();
+      } catch (error) {
+        console.warn('图表组件未能加载', error);
+      }
+    }
+  </script>
+</body>
+</html>

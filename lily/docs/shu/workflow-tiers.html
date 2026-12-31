@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>三档低 Token 路由与协作总览 · LILY QA 自动化测试体系</title>
+  <style>:root{--ink:#112b50;--muted:#536780;--line:#dce5ee;--paper:#fff;--blue:#2463bb;--blue-soft:#eaf2ff;--orange:#ec5a36;--orange-soft:#fff3eb;--soft:#f5f8fc;--mint:#1b7a62;--mint-soft:#e8f6f0;--purple:#6d4ea1;--purple-soft:#f3effa;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;color:var(--ink);background:var(--paper);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.8;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+button,summary{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 14px;color:var(--ink)}button:hover{background:var(--soft)}
+.layout{max-width:1520px;margin:auto;display:grid;grid-template-columns:224px minmax(0,1fr);gap:54px;padding:0 42px}
+.rail{position:sticky;top:0;height:100vh;padding:34px 0 24px;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.brand{font-weight:850;font-size:29px;letter-spacing:-1px;color:var(--ink)}.brand span{color:var(--orange)}
+.rail small{color:var(--muted);font-size:12px}
+.rail nav{margin-top:24px;padding-right:18px;display:grid;gap:6px;overflow-y:auto}
+.rail nav a{display:flex;gap:11px;align-items:center;padding:9px 10px;border-radius:6px;color:var(--muted);font-size:13.5px;line-height:1.45}
+.rail nav b{font:600 11.5px var(--mono);color:#8397b1;min-width:20px}
+.rail nav a.active{color:var(--blue);background:var(--blue-soft);font-weight:700}
+.rail-foot{margin-top:auto;padding:18px 18px 0 0;font-size:12px;color:var(--muted);line-height:1.65;border-top:1px solid var(--line)}
+main{min-width:0}
+.lesson-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line);font-size:13px}
+.lesson-nav a{display:inline-flex;align-items:center;min-height:38px;padding:6px 14px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+.lesson-nav a:last-child{color:var(--blue);background:var(--soft)}.lesson-nav .position{font-size:12px;color:var(--muted)}
+.lesson-nav.bottom{margin:0 0 36px;border-top:1px solid var(--line);border-bottom:0}
+header{padding:42px 0 32px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;font-weight:700;color:var(--blue);letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(30px,3.1vw,48px);line-height:1.26;margin:14px 0 18px;letter-spacing:-1.2px}h1 em{font-style:normal;color:var(--blue)}
+.lead{font-size:18.5px;font-weight:500;margin:0 0 14px;color:var(--ink);max-width:880px}
+.intro-note{font-size:13.5px;color:var(--muted);max-width:880px;margin:0}
+.toolbar{display:flex;align-items:center;gap:14px;margin-top:20px;font-size:13px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:24px 0 6px}
+.stats div{padding:16px 12px 16px 0}.stats strong{display:block;font-size:27px;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stats div:last-child strong{color:var(--orange)}.stats span{font-size:12px;color:var(--muted)}
+.method{padding:42px 0;border-bottom:1px solid var(--line)}
+.section-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:22px}
+.number{font:750 30px/1.35 var(--mono);color:#afc7e3;min-width:44px}
+h2{font-size:27px;line-height:1.4;margin:0 0 6px}h3{margin:0;font-size:18px;line-height:1.55}
+.section-description{color:var(--muted);font-size:15.5px;line-height:1.85;margin:0;max-width:880px}
+.visual{margin:20px 0 24px;background:#f8fafd;border:1px solid #e2eaf4;border-radius:12px;padding:18px 16px 12px;overflow-x:auto}
+.visual svg{display:block;width:100%;height:auto;min-width:640px}
+.visual figcaption{font-size:12.5px;color:var(--muted);padding:10px 4px 2px;line-height:1.7}
+.card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px}
+.card{min-width:0;border:1px solid var(--line);border-radius:11px;padding:21px;background:#fff;display:flex;flex-direction:column}
+.card:last-child:nth-child(odd){grid-column:1/-1}
+.card-heading{display:flex;gap:10px;align-items:center}
+.card-index{font:600 11px/1.5 var(--mono);color:var(--blue);background:var(--blue-soft);padding:3px 8px;border-radius:4px;white-space:nowrap}
+.tone-orange .card-index{color:#a2551e;background:var(--orange-soft)}
+.tone-purple .card-index{color:var(--purple);background:var(--purple-soft)}
+.tone-mint .card-index{color:var(--mint);background:var(--mint-soft)}
+.problem{font-size:14.2px;color:var(--muted);line-height:1.85;margin:10px 0 14px}
+.meta-list{margin:0 0 14px;padding-left:18px;font-size:13.5px;color:#354e6b;line-height:1.85}
+.meta-list li{margin:4px 0}
+.terminal{margin:12px 0 0;border:1px solid #303640;border-radius:9px;background:#191c22;overflow:hidden}
+.terminal-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;background:#242831;border-bottom:1px solid #323844;color:#b4c0d0;font:11.5px var(--mono)}
+.dots{display:flex;gap:6px;align-items:center}.dots i{display:block;width:9px;height:9px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.copy-btn{background:#323846;border:1px solid #4d5668;color:#eef3f9;font-size:11.5px;padding:3px 9px;border-radius:5px}
+.copy-btn:hover{background:#434c5e}
+.terminal pre{margin:0;padding:14px 16px 16px;color:#e6ebf2;font:12.6px/1.85 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.field{color:#81d4fa}.ok{color:#6ee7b7}.warn{color:#fcd34d}.bad{color:#fca5a5}.cm{color:#8fa38f}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}
+.panel{border-radius:14px;padding:24px;border:1.5px solid #b5d0ef;background:#f2f8ff}
+.panel.warm{border-color:#fbc79f;background:#fff8f2}
+.panel h3{font-size:21px;margin:0 0 14px;color:var(--ink)}
+.panel ul{margin:0;padding-left:20px;font-size:14px;color:#334e6c;line-height:1.9}
+.panel li{margin:8px 0}
+.callout{margin:20px 0;padding:16px 20px;border-left:3.5px solid var(--mint);background:var(--mint-soft);border-radius:0 8px 8px 0;font-size:14.2px;color:#17473a;line-height:1.85}
+.callout.warn-box{border-left-color:var(--orange);background:var(--orange-soft);color:#6c2e12}
+.gov-list{display:grid;gap:18px;margin-top:14px}
+.gov-item{padding:22px 24px;border:1px solid var(--line);border-radius:10px;background:#fafcff}
+.stage-num{font:700 12px var(--mono);color:var(--blue);background:var(--blue-soft);padding:3px 8px;border-radius:5px;margin-right:10px}
+.quote{margin:12px 0 6px;padding:14px 18px;border-left:3px solid var(--blue);background:#edf4fd;border-radius:0 6px 6px 0}
+.quote::before{content:attr(data-kind);display:block;color:var(--blue);font:700 10.5px/1.6 var(--mono);letter-spacing:.7px;margin-bottom:6px}
+.quote p{margin:0;font-size:14px;color:#244364;line-height:1.85}
+details.example{border:1px solid var(--line);border-radius:10px;margin-top:18px;overflow:hidden;background:#fff}
+details.example summary{padding:15px 18px;background:#f7faff;cursor:pointer;font-weight:650;font-size:14.5px;display:flex;align-items:center;gap:10px;list-style:none}
+details.example summary::-webkit-details-marker{display:none}
+details.example summary::before{content:'+';color:var(--blue);font-size:20px;font-weight:600;line-height:1}
+details.example[open] summary::before{content:'−'}
+details.example .ex-body{padding:16px 18px 20px;border-top:1px solid var(--line);font-size:14px;color:#354e6b}
+.table-wrap{overflow-x:auto;margin:16px 0}
+table.spec{width:100%;border-collapse:collapse;font-size:13.6px;min-width:640px}
+table.spec th,table.spec td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.75}
+table.spec th{font-size:12px;color:var(--muted);background:var(--soft);font-weight:700}
+p code,li code,td code{font-family:var(--mono);font-size:.87em;background:#eef3f8;padding:2px 5px;border-radius:4px;color:#0f2942}
+.classifier{margin-top:22px;padding:22px 24px;border:1px solid #c7dcef;border-radius:12px;background:#f6faff}
+.classifier h3{margin:0 0 8px}.classifier>p{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.scenarios{display:flex;flex-wrap:wrap;gap:9px}
+.scenarios button{font-size:13px;padding:8px 13px;border-radius:7px;background:#fff}
+.scenarios button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.scenario-out{margin-top:16px;padding-top:16px;border-top:1px solid #cad8e8;display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:start}
+.tier-pill{display:inline-block;padding:6px 12px;border-radius:8px;font:700 15px var(--mono);text-align:center}
+.tier-0{background:#e2e8f0;color:#334155}.tier-s{background:var(--mint-soft);color:var(--mint)}.tier-c{background:var(--orange-soft);color:#b93815}
+.closing{padding:30px 0}.closing strong{font-size:21px;line-height:1.65}.closing p{font-size:13px;color:var(--muted);margin:10px 0 0}
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--blue);z-index:20}
+@media(max-width:1000px){.card-grid,.compare-grid{grid-template-columns:1fr}.card:last-child:nth-child(odd){grid-column:auto}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:740px){.layout{display:block;padding:0 18px}.rail{position:static;height:auto;padding:20px 0 10px;border-right:0;border-bottom:1px solid var(--line)}.rail nav{display:flex;overflow-x:auto;margin-top:10px;padding:0 0 6px}.rail nav a{white-space:nowrap}.rail-foot{display:none}.scenario-out{grid-template-columns:1fr}}
+@media print{.rail,.lesson-nav,.toolbar,.progress,.copy-btn,.classifier{display:none!important}.layout{display:block;padding:0}}</style>
+</head>
+<body id="top">
+  <div class="progress"></div>
+  <div class="layout">
+    <aside class="rail">
+      <a class="brand" href="#top">Tiers<span>.</span></a>
+      <small>Tier 0 / Simple / Complex · 低 Token</small>
+      <nav><a href="#simulator"><b>01</b>交互式分档模拟器</a><a href="#tiers"><b>02</b>三档判定硬规则</a><a href="#token"><b>03</b>低 Token 五大手段</a><a href="#walkthrough"><b>04</b>完整端到端演练</a></nav>
+      <div class="rail-foot">LILY QA 之术 · 03 / 07</div>
+    </aside>
+    <main>
+      <nav class="lesson-nav"><a href="../fa/assertion-eval.html">← 上一篇：断言评估（错·漏·假·慢）</a><span class="position">03 / 07 · 工作流与低 Token 实践</span><a href="skills-catalog.html">下一篇：9 个手动 Skill 详单 →</a></nav>
+      <header>
+        <div class="eyebrow">WORKFLOW ROUTING / 3-TIER DEMAND CLASSIFICATION</div>
+        <h1>术：三档自动分流<br><em>小改秒级收口，大改全维兜底</em></h1>
+        <p class="lead">用 677 条历史需求实证出的分档规律：把近 30% 非 Web 数据任务、51.5% 简单需求与 48.5% 复杂高危需求彻底分开调度，把 Token 消耗压到最低。</p>
+        
+        <div class="stats">
+      <div><strong>29.3%</strong><span>历史纯数据/导出需求（Tier 0，无需拉起浏览器）</span></div>
+      <div><strong>51.5%</strong><span>Web 简单需求（P50 交付 18 天，走 Simple 轻量档）</span></div>
+      <div><strong>48.5%</strong><span>Web 复杂需求（P50 交付 35 天，走 Complex 深度档）</span></div>
+      <div><strong>~70% ↓</strong><span>精简 Skill + 懒加载 + 0-Token 脚本带来的 Token 节省</span></div>
+    </div>
+        <div class="toolbar"><button id="print" type="button">打印 / 保存 PDF</button><a href="#simulator">开始阅读正文 ↓</a></div>
+      </header>
+      
+      <section class="method" id="simulator">
+        <div class="section-head"><span class="number">01</span><div><h2>交互式体验：不同改动怎么被 <code>impact</code> 自动分档？</h2><p class="section-description">点击下面 6 个公司真实研发改动场景，实时查看确定性脚本 <code>lily-qa impact</code> 会给出什么档位、加载几篇参考、是否生成脑图。</p></div></div>
+        <div class="classifier">
+          <h3>选择一个真实改动场景</h3>
+          <p>默认 <code>--tier auto</code> 由确定性脚本零 Token 判定；任何时候研发也可传 <code>--tier simple</code> 或 <code>--tier complex</code> 人工覆盖。</p>
+          <div class="scenarios">
+            <button type="button" data-key="doc">改了 docs 与离线导出脚本</button>
+            <button type="button" data-key="style">只改了博客卡片 CSS</button>
+            <button type="button" data-key="pdp" class="active">改了 Detail.php + 新落地页</button>
+            <button type="button" data-key="sql">新增业务表迁移 SQL</button>
+            <button type="button" data-key="amp">改了 AMP OAuth 换票与回调</button>
+            <button type="button" data-key="ai">改了 AI 客服 RAG 与查库工具</button>
+          </div>
+          <div class="scenario-out" id="sim-out"></div>
+        </div>
+      </section>
+
+      <section class="method tone-orange" id="tiers">
+        <div class="section-head"><span class="number">02</span><div><h2>三档判定硬规则（<code>lily/src/impact.mjs</code>）</h2><p class="section-description">不是靠大模型主观猜“这个需求简不简单”，而是由代码先看改动文件清单、路径高危信号和未映射新文件做确定性初判。</p></div></div>
+        <div class="table-wrap"><table class="spec">
+          <thead><tr><th>档位</th><th>确定性触发条件</th><th>参考库预算</th><th>思维导图策略</th><th>用例与报告策略</th></tr></thead>
+          <tbody>
+            <tr><td><strong><code>tier0</code></strong></td><td><strong>严格显式白名单</strong>：全部改动均在 <code>docs/**</code>、<code>*.md</code>、<code>scripts/export/**</code>、<code>scripts/crawl/**</code> 或 <code>qa-impact-map.json</code> 显式标注 <code>tier:"tier0"</code>。<br><em>业务 SQL 迁移与未映射源码严禁降级 tier0！</em></td><td>0 篇</td><td>跳过</td><td>0 浏览器；仅做脚本产物/数据抽检</td></tr>
+            <tr><td><strong><code>simple</code></strong></td><td>业务源码文件 ≤ 3 个、命中 ≤ 1 个测试套件、无 <code>unmappedFiles</code>、且不命中任何高危路径信号</td><td>≤ 1 篇</td><td>可选（需要时出精简 <code>tree-right</code>）</td><td>轻量 1 次快照，既有 <code>.spec.ts</code> 增量补 1~3 条断言；仅跑单文件，失败才出 HTML 报告</td></tr>
+            <tr><td><strong><code>complex</code></strong></td><td>命中任一信号：① 业务文件 &gt; 3；② 命中 ≥ 2 套件；③ 有未映射新文件（自动兜底 <code>smoke</code>）；④ 路径含路由/SEO/多语言/搜索/支付/表单/埋点/预览/权限/AI/迁移关键词</td><td>2~3 篇</td><td><strong>强制</strong>产出 <code>four-way</code> 四周发散三件套</td><td>完整多维矩阵 + 5 重自校验门禁 + 必出 <code>reports.lily-bearing.com</code> 风格 HTML 报告与脑图联动</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section class="method tone-mint" id="token">
+        <div class="section-head"><span class="number">03</span><div><h2>低 Token 消耗五大硬手段</h2><p class="section-description">针对原生 <code>gstack</code> 单 Skill 动辄 300 行 + 巨型 preamble 的痛点，<code>lily-qa</code> 从架构层把 Token 预算写进了自动化测试门禁。</p></div></div>
+        <div class="card-grid">
+          <article class="card">
+            <div class="card-heading"><span class="card-index">01</span><h3>Skill 极简瘦身 + 零重型 Preamble</h3></div>
+            <p class="problem">剥离 <code>gstack-skill-load</code>、telemetry、onboarding、Greptile 等无关指令。实测 9 个 <code>lily-qa-*</code> Skill 仅 <strong>24~37 行</strong>（门禁上限 120 行 / 5 KB），每次调用省 ~70% 基础开销。</p>
+          </article>
+          <article class="card">
+            <div class="card-heading"><span class="card-index">02</span><h3>参考文档分片按需懒加载</h3></div>
+            <p class="problem">6 篇 QASkills 指南 + 5 篇领域参考拆成小文件，<code>impact</code> 直接输出最小 <code>recommendedReferences</code> 数组（<code>simple</code> 截断至 1 篇、<code>complex</code> 截断至 3 篇），绝不整包预读。</p>
+          </article>
+          <article class="card">
+            <div class="card-heading"><span class="card-index">03</span><h3><code>@playwright/cli</code> 精简 ARIA 快照</h3></div>
+            <p class="problem">探路只拉取可见交互元素的轻量化 ARIA 树，不把几十 KB 的原始整页 HTML 和 20+ MCP 工具 Schema 塞进模型上下文。</p>
+          </article>
+          <article class="card">
+            <div class="card-heading"><span class="card-index">04</span><h3>去重摘要 + 脑图 JSON 代画</h3></div>
+            <p class="problem">分诊只喂 <code>triage-summary.json</code>（Top 20 去重指纹，堆栈截断 ≤ 400 字）；脑图只吐几百 Token JSON，由纯 Node 引擎 0 Token 渲染出全套 SVG/PNG/HTML。</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="method" id="walkthrough">
+        <div class="section-head"><span class="number">04</span><div><h2>完整端到端实战演练（可展开查看全链路输出）</h2><p class="section-description">以“修改主站详情页 <code>Detail.php</code> 并新增一个落地页”为例，看研发从敲下 1 条命令到拿到报告的完整流转。</p></div></div>
+        <details class="example" open>
+          <summary><span>实战演练：<code>lily-php-service</code> 详情页改版一键跑通 <code>/lily-qa-auto</code></span></summary>
+          <div class="ex-body">
+            <p><strong>步骤 1（0 Token）</strong>：确定性脚本计算影响面并自动剔除 <code>TEST_PLAN.md</code>：</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>node ~/.lily-qa/runtime/bin/lily-qa.mjs impact ...</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="ok">{
+  "app": "main-site", "profile": "main-site",
+  "redactedSpecCount": 1,               </span><span class="cm">// TEST_PLAN.md 已被代码层硬屏蔽</span><span class="ok">
+  "matchedSuites": ["pdp", "seo-cwv", "tracking", "smoke"],
+  "unmappedFiles": ["app/index/controller/NewLandingPage.php"],
+  "fallbackTriggered": true,            </span><span class="cm">// 自动发现新页面并兜底 smoke</span><span class="ok">
+  "recommendedTier": "complex",
+  "suggestedInvariants": ["inv-input-null", "inv-sync-integrity", "inv-conversion-obs"],
+  "recommendedReferences": ["qaskills/negative-test-generator.md", "qaskills/playwright-api.md", "main-site-rules.md"]
+}</span></code></pre></div>
+            <p style="margin-top:14px"><strong>步骤 2（Planner + 脑图）</strong>：AI 只读上面 3 篇参考 + 用 <code>@playwright/cli</code> 抓一版轻量快照 → 输出 30 行紧凑 <code>qa-mindmap.json</code> → <code>lily-qa mindmap</code> 0.3 秒生成 <code>mindmap.svg / .png / .html</code>。</p>
+            <p><strong>步骤 3（Generator + 5 重自校验）</strong>：边踩预发页面边增量更新 <code>suites/main-site/pdp/detail.spec.ts</code> → 跑 <code>lily-qa verify-spec</code> 通过 + 注入 <code>noindex</code> 反证变红再恢复变绿 + <code>--repeat-each=3</code> 全绿 → 刷新脑图叶子状态为 <code>done</code>。</p>
+            <p><strong>步骤 4（Runner + 零 LLM 报告）</strong>：执行 <code>playwright test</code> 并调用 <code>lily-qa report --mindmap qa-mindmap.json</code> → 产出 <code>index.html</code>（附脑图入口 + <code>#qa-report-data</code>）与 <code>triage-summary.json</code>。</p>
+          </div>
+        </details>
+      </section>
+    
+      <footer class="closing"><strong>用确定性分档替大模型做减法，让每一次 QA 既快又稳还省 Token。</strong></footer>
+      <nav class="lesson-nav bottom"><a href="../fa/assertion-eval.html">← 上一篇：断言评估（错·漏·假·慢）</a><span class="position">03 / 07 · 工作流与低 Token 实践</span><a href="skills-catalog.html">下一篇：9 个手动 Skill 详单 →</a></nav>
+    </main>
+  </div>
+  <script>
+  (function(){
+    const secs=[...document.querySelectorAll('.method')],links=[...document.querySelectorAll('.rail nav a')];
+    function upd(){
+      let cur=secs[0];
+      for(const s of secs) if(s.getBoundingClientRect().top<=innerHeight*0.3) cur=s;
+      links.forEach(a=>a.classList.toggle('active',cur && a.hash==='#'+cur.id));
+      const max=document.documentElement.scrollHeight-innerHeight;
+      const bar=document.querySelector('.progress');
+      if(bar) bar.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%';
+    }
+    addEventListener('scroll',upd,{passive:true});upd();
+    const p=document.getElementById('print');if(p) p.addEventListener('click',()=>window.print());
+    document.querySelectorAll('.copy-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const pre=btn.closest('.terminal').querySelector('pre');
+        if(!pre) return;
+        navigator.clipboard?.writeText(pre.innerText).then(()=>{
+          const old=btn.textContent;btn.textContent='已复制 ✓';setTimeout(()=>btn.textContent=old,1200);
+        });
+      });
+    });
+  })();
+
+    (function(){
+      const SCENARIOS = {
+        doc: {
+          pill: 'TIER 0', cls: 'tier-0',
+          title: '纯文档 / 显式离线导出脚本（0 浏览器 · 0 脑图）',
+          files: 'docs/seo-guide.md, scripts/export/export-urls.py',
+          skills: '不启浏览器，仅做脚本产物与数据抽检',
+          refs: '0 篇（完全跳过参考库加载）',
+          invariants: '无 Web 不变量触发（注意：业务 SQL 迁移严禁降级 tier0！）',
+          mindmap: '跳过'
+        },
+        style: {
+          pill: 'SIMPLE', cls: 'tier-s',
+          title: '单模块局部小改（≤3 业务文件 · 无高危路径信号）',
+          files: 'src/styles/blog-card.css',
+          skills: '/lily-qa-auto --tier simple（或 /lily-qa-gen 增量补 1~3 条断言）',
+          refs: '最多懒加载 1 篇：qaskills/playwright-e2e.md',
+          invariants: 'inv-responsive-resilience（单点视口/溢断抽查）',
+          mindmap: '可选（仅需时出精简 tree-right 6~12 节点小图）'
+        },
+        pdp: {
+          pill: 'COMPLEX', cls: 'tier-c',
+          title: '主站核心详情页 + 路由/埋点/新页面改动',
+          files: 'app/index/controller/Detail.php, app/index/controller/NewLandingPage.php',
+          skills: '/lily-qa-auto → plan(脑图) → gen(边踩边写+5重校验) → run(报告) → triage',
+          refs: '按需加载 3 篇：playwright-e2e.md + negative + main-site-rules.md',
+          invariants: 'inv-sync-integrity · inv-conversion-obs · inv-input-null + unmapped 兜底 smoke',
+          mindmap: '强制产出 four-way 四周发散三件套（SVG + PNG + 离线交互 HTML）'
+        },
+        sql: {
+          pill: 'COMPLEX', cls: 'tier-c',
+          title: '业务数据库表结构迁移 SQL（严禁误判为 tier0！）',
+          files: 'sql/migrations/20261228_add_pkg_qty.sql',
+          skills: '/lily-qa-auto → 强制实跑接口/查库冒烟探针（防漏列线上才爆）',
+          refs: 'qaskills/playwright-api.md + negative-test-generator.md',
+          invariants: 'inv-sync-integrity · inv-input-null（强制 fallbackTriggered: true 跑 smoke）',
+          mindmap: '强制产出 four-way 覆盖受影响读写链路'
+        },
+        amp: {
+          pill: 'COMPLEX', cls: 'tier-c',
+          title: 'AMP 鉴权 / ops 换票与权限边界变更',
+          files: 'backend/oauth/TokenController.java, src/auth/callback.ts',
+          skills: '/lily-qa-plan → /lily-qa-gen（80% API 契约 + 20% 登录 UI）→ /lily-qa-run',
+          refs: 'playwright-api.md + state-machine-test-generator.md + app-profiles.md',
+          invariants: 'inv-isolation · inv-state-race（并发换票 401 防死循环、403/409 分治、回调白名单）',
+          mindmap: '强制产出 four-way 权限与状态跃迁脑图'
+        },
+        ai: {
+          pill: 'COMPLEX', cls: 'tier-c',
+          title: 'AI 客服 RAG / SSE / product_lookup 变更',
+          files: 'bootstrap/rag/StreamChatPipeline.java, mcp-server/ProductLookupTool.java',
+          skills: '/lily-qa-auto（工程确定性层：SSE/TTFT/渠道隔离/查库探针/HA 熔断）',
+          refs: 'playwright-api.md + state-machine-test-generator.md + app-profiles.md',
+          invariants: 'inv-isolation · inv-conversion-obs · inv-state-race',
+          mindmap: '强制产出 four-way 工程层 + Eval 回归脑图'
+        }
+      };
+      const btns = [...document.querySelectorAll('.scenarios button')];
+      const out = document.getElementById('sim-out');
+      function render(key){
+        const s = SCENARIOS[key];
+        btns.forEach(b=>b.classList.toggle('active', b.dataset.key===key));
+        out.innerHTML = '<div><span class="tier-pill '+s.cls+'">'+s.pill+'</span></div><div>' +
+          '<p style="margin:0 0 8px"><strong>'+s.title+'</strong></p>' +
+          '<p style="margin:4px 0;font-size:13.5px"><code>改动文件</code>：'+s.files+'</p>' +
+          '<p style="margin:4px 0;font-size:13.5px"><code>推荐链路</code>：'+s.skills+'</p>' +
+          '<p style="margin:4px 0;font-size:13.5px"><code>懒加载参考</code>：'+s.refs+'</p>' +
+          '<p style="margin:4px 0;font-size:13.5px"><code>命中不变量</code>：'+s.invariants+'</p>' +
+          '<p style="margin:4px 0;font-size:13.5px"><code>思维导图</code>：'+s.mindmap+'</p></div>';
+      }
+      btns.forEach(b=>b.addEventListener('click',()=>render(b.dataset.key)));
+      render('pdp');
+    })();
+  </script>
+</body>
+</html>

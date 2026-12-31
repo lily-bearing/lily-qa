@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN" data-generated-by="lily-render-design-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>QA 用例防偷懒与覆盖对账机制 — 技术方案审阅版</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=account_tree,code,database,folder,route,verified&amp;display=block">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <script defer src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --project-accent: #1d4ed8;
+      --accent: var(--project-accent);
+      --page: #f6f7f9;
+      --panel: #ffffff;
+      --soft: #eff2f7;
+      --ink: #111827;
+      --muted: #4b5563;
+      --line: #d9dee7;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--page);
+      color: var(--ink);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --project-accent: #60a5fa;
+        --page: #111620;
+        --panel: #19202c;
+        --soft: #222b3a;
+        --ink: #edf1f7;
+        --muted: #aab6c8;
+        --line: #334054;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 76rem;
+      margin: 0 auto;
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+      line-height: 1.7;
+      accent-color: var(--accent);
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .25em; }
+    p, ul { margin: .6rem 0 0; }
+    h1, h2, h3 { margin: 0; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 4vw, 3.2rem); letter-spacing: -.035em; text-wrap: balance; }
+    h2 { font-size: clamp(1.35rem, 2.6vw, 1.85rem); }
+    h3 { font-size: 1.08rem; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+      gap: clamp(1.25rem, 4vw, 3rem);
+      align-items: center;
+      padding-block: clamp(2.2rem, 6vw, 4.5rem) clamp(1.5rem, 4vw, 2.75rem);
+      border-top: 4px solid var(--accent);
+    }
+    .eyebrow { margin: 0 0 .7rem; color: var(--muted); font-size: .85rem; font-weight: 650; }
+    .lead { max-width: 34em; margin-top: .9rem; color: var(--muted); font-size: 1.05rem; }
+    .hero-graphic, .diagram, .table-scroll {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--panel);
+    }
+    .hero-graphic { margin: 0; padding: clamp(.6rem, 1.6vw, 1.15rem); }
+    .hero-graphic svg { display: block; width: 100%; height: auto; color: var(--ink); }
+    .hero-graphic .track { fill: none; stroke: var(--line); }
+    .hero-graphic .route { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+    .hero-graphic .arrow { fill: var(--accent); }
+    .hero-graphic .node { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+    .hero-graphic .node-primary { fill: var(--soft); stroke: var(--accent); stroke-width: 2; }
+    .hero-graphic .node-kind { fill: var(--muted); font-size: 13.5px; }
+    .hero-graphic .node-label { fill: currentColor; font-size: 18px; font-weight: 650; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem 1.25rem;
+      padding-block: .8rem;
+      border-block: 1px solid var(--line);
+      font-size: .92rem;
+    }
+    main { padding-bottom: 4rem; }
+    section { padding-block: clamp(1.5rem, 3.8vw, 2.5rem); border-bottom: 1px solid var(--line); }
+    section > p, section > ul { max-width: 60em; }
+    section > h3 { margin-top: 1.35rem; }
+    figure { margin: 1rem 0 0; }
+    .diagram, .table-scroll { padding: clamp(.75rem, 2vw, 1.25rem); }
+    .diagram-output, .table-scroll, pre { overflow-x: auto; }
+    .diagram-output > svg {
+      display: block;
+      width: clamp(calc(var(--diagram-width) * .85), 100%, var(--diagram-width));
+      max-width: none !important;
+      height: auto;
+      margin-inline: auto;
+    }
+    figcaption, summary { color: var(--muted); font-size: .9rem; }
+    .diagram-output:not([hidden]) + figcaption { margin-top: .8rem; }
+    summary { cursor: pointer; margin-top: .45rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: .5rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    pre, code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+    pre {
+      margin: .7rem 0 0;
+      padding: .9rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: var(--soft);
+      font-size: .86rem;
+      line-height: 1.58;
+      tab-size: 2;
+    }
+    pre > code.hljs { padding: 0; background: transparent; }
+    :not(pre) > code { overflow-wrap: anywhere; }
+    .material-symbols-outlined { display: none; }
+    .symbols-ready .material-symbols-outlined {
+      display: inline-block;
+      margin-inline-end: .4rem;
+      vertical-align: -.12em;
+      color: var(--muted);
+      font: normal 1.25rem/1 "Material Symbols Outlined";
+      font-feature-settings: "liga";
+      white-space: nowrap;
+    }
+    @media (max-width: 46rem) {
+      .hero { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">LILY QA · 技术方案开发者审阅（修订版）</p>
+      <h1>QA 用例防偷懒与覆盖对账机制</h1>
+      <p class="lead">零规则堆叠的第一性原理设计：以单一真源三级确认 + 1:1 机械对账（原生支持 Playwright --list / results 展开）、单一通用交互原语与原生告警面板，根治漏测、打包偷懒与假绿断言。</p>
+    </div>
+    <figure class="hero-graphic">
+      <svg viewBox="0 0 530 230" role="img" aria-labelledby="hero-title hero-desc">
+        <title id="hero-title">三级防偷懒闭环关系图</title>
+        <desc id="hero-desc">从 qa-mindmap.json 单一真源出发，经 check-coverage 与 actAndObserve 机械门禁，最终输出含覆盖徽章与原生告警的静态报告。</desc>
+        <defs>
+          <marker id="hero-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path class="arrow" d="M0 0 L8 4 L0 8 Z"></path>
+          </marker>
+        </defs>
+        <path class="track" d="M18 43H512 M18 187H512 M265 16V214" stroke-dasharray="4 5"></path>
+        <path class="route" d="M145 116H186" marker-end="url(#hero-arrow)"></path>
+        <path class="route" d="M342 116H382" marker-end="url(#hero-arrow)"></path>
+        <rect class="node" x="14" y="79" width="130" height="74" rx="10"></rect>
+        <rect class="node-primary" x="187" y="67" width="155" height="98" rx="12"></rect>
+        <rect class="node" x="384" y="79" width="132" height="74" rx="10"></rect>
+        <g text-anchor="middle">
+          <text class="node-kind" x="79" y="105">单一真源</text>
+          <text class="node-label" x="79" y="131">5 类用例树</text>
+          <text class="node-kind" x="265" y="104">确定性门禁</text>
+          <text class="node-label" x="265" y="130">1:1 覆盖对账</text>
+          <text class="node-kind" x="450" y="105">原生可观测</text>
+          <text class="node-label" x="450" y="131">告警与徽章</text>
+        </g>
+      </svg>
+      <figcaption>三个最小正交机制闭环：复用 qa-mindmap.json 做两步确认，check-coverage 做 1:1 对账，report 呈现覆盖与原生告警。</figcaption>
+    </figure>
+  </header>
+
+  <nav aria-label="页内目录">
+    <a href="#arch">设计原则与架构</a>
+    <a href="#schema">数据模型与契约</a>
+    <a href="#flow">对账与交互流程</a>
+    <a href="#files">变更清单与核心代码</a>
+    <a href="#summary">方案小结</a>
+  </nav>
+
+  <main>
+    <section id="arch">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">account_tree</span>设计原则与整体架构</h2>
+      <ul>
+        <li><strong>零规则堆叠</strong>：<code>verify-spec.mjs</code> 保持 0 修改；<code>check-coverage.mjs</code> 亦不手写脆弱 JS 外循环正则，动态数据驱动测试统一交由 Playwright 原生 <code>--list --reporter=json</code> 或 <code>--results</code> 精确展开。</li>
+        <li><strong>单一真源</strong>：复用 <code>qa-mindmap.json</code> 表达「功能点 → 5 类用例（含显式 <code>na + naReason</code>）」，全树显式 ID 唯一性受检。</li>
+        <li><strong>Playwright 原生对齐</strong>：强制 1 叶子/1 页面 = 1 独立 <code>test()</code>，用原生 <code>testInfo.annotations</code> 承接非阻断告警并双分支聚合去重。</li>
+      </ul>
+      <figure class="diagram" data-diagram>
+        <div class="diagram-output" tabindex="0" hidden></div>
+        <figcaption>规划真源、通用交互原语、零 Token 机械门禁与静态报告之间的单向依赖边界。</figcaption>
+        <details>
+          <summary>查看图源</summary>
+          <pre data-mermaid>flowchart LR
+  accTitle: QA 防偷懒与覆盖对账整体架构
+  M["qa-mindmap.json&lt;br/&gt;功能点与 5 类叶子"] --> CC["lily-qa check-coverage&lt;br/&gt;--specs / --listed / --results"]
+  R["routes 清单 (.json/.txt)"] --> CC
+  S["*.spec.ts&lt;br/&gt;1 叶子 = 1 test()"] --> CC
+  S --> P["shared/act-and-observe.mjs&lt;br/&gt;通用交互状态差原语"]
+  PW["Playwright JSON&lt;br/&gt;(--list 展开 / 运行态 results)"] --> CC
+  PW --> RP["lily-qa report --coverage"]
+  CC -->|coverage.json| RP
+  RP --> OUT["index.html + triage-summary.json&lt;br/&gt;故障指纹 + 非阻断告警 + 覆盖徽章"]</pre>
+        </details>
+      </figure>
+    </section>
+
+    <section id="schema">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">database</span>数据结构与边界契约</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>模型 / 规则</th><th>契约定义</th><th>防偷懒与安全不变量</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>node.status / naReason</code></td>
+              <td><code>done | wip | risk | pass | fail | na</code></td>
+              <td><code>status === 'na'</code> 时 <code>naReason</code> 必填非空；否则抛 <code>MINDMAP_NA_REASON_REQUIRED</code>。</td>
+            </tr>
+            <tr>
+              <td><code>node.caseType / nodeKind</code></td>
+              <td>5 类枚举 + <code>feature | case</code></td>
+              <td><code>feature</code> 节点递归收集整棵子树叶子，核对 5 类全部交代（激活或合法 <code>na</code>）。</td>
+            </tr>
+            <tr>
+              <td>ID 边界与归属</td>
+              <td><code>(?&lt;![A-Za-z0-9_.-])ID(?!(?:[A-Za-z0-9_-]|\.[A-Za-z0-9_-]))</code></td>
+              <td>仅匹配 <code>test()</code> 标题（不含 <code>describe</code> 与注释），杜绝 <code>FP-01.T1</code> 误匹配 <code>FP-01.T1.1</code>。</td>
+            </tr>
+            <tr>
+              <td><code>--routes</code> 覆盖口径</td>
+              <td><code>.json</code>（数组/<code>{routes}</code>/对象）与 <code>.txt</code></td>
+              <td>仅统计已覆盖 <code>active</code> 叶子 + 合法 <code>na</code> 叶子路由（不计 <code>feature.routes</code> 与 <code>missing</code> 叶子），合并 <code>//</code>。</td>
+            </tr>
+            <tr>
+              <td>双参合并与多 Project</td>
+              <td>主源优先级 <code>--results &gt; --listed &gt; --specs</code></td>
+              <td>同传 <code>--specs</code> 仅补充静态反打包；多 project 中 ≥1 条实际执行即不计 <code>unexecutedTasks</code>。</td>
+            </tr>
+            <tr>
+              <td><code>annotations</code> 与 XSS</td>
+              <td><code>suites</code> 与 <code>tests</code> 双分支提取，按 <code>(type, description)</code> 聚合</td>
+              <td>HTML 面板全文本经 <code>escapeXml()</code>、数字经 <code>safeNum()</code>、链接经 <code>safeExternalUrl()</code>。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="flow">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">route</span>对账与交互执行流程</h2>
+      <figure class="diagram" data-diagram>
+        <div class="diagram-output" tabindex="0" hidden></div>
+        <figcaption>三级门禁执行时序：两步人工确认完成后，再由确定性 CLI 机械核对与出报。</figcaption>
+        <details>
+          <summary>查看图源</summary>
+          <pre data-mermaid>sequenceDiagram
+  accTitle: 三级确认与机械对账时序图
+  participant U as 负责人
+  participant A as Planner / Generator
+  participant CC as lily-qa check-coverage
+  participant RP as lily-qa report
+  U->>A: 指定目标站点/变更范围
+  A-->>U: Stage 1 功能点清单 + 真实路由清点
+  U->>A: 确认功能点
+  A-->>U: Stage 2 每功能点 5 类用例 (qa-mindmap.json)
+  U->>A: 确认全量用例
+  A->>A: 编写 1:1 .spec.ts (actAndObserve + annotations)
+  A->>CC: 1:1 对账 (--specs / --listed / --results + --routes)
+  alt 存在缺漏 / 虚标 done / 多任务打包 / 路由漏测 / 5类不全
+    CC-->>A: exitCode=1 + 缺口清单
+    A->>A: 补齐或拆分独立 test()
+  else 100% 对齐
+    CC-->>RP: 输出 coverage.json (exitCode=0)
+    RP-->>U: index.html (故障 + 非阻断告警 + 覆盖徽章)
+  end</pre>
+        </details>
+      </figure>
+    </section>
+
+    <section id="files">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">folder</span>变更文件与核心代码</h2>
+      <pre tabindex="0"><code class="language-diff">lily/
+  bin/
+!   lily-qa.mjs                                # 注册 check-coverage (strFlag 防护) 与 report --coverage
+  src/
++   check-coverage.mjs                         # 1:1 机械对账、点分 ID 边界、动静分工、路由与 5 类子树检查
++   act-and-observe.mjs                        # 通用交互状态差原语 (瞬态容错 + 严格真值 + 全路径 QA_STEP)
+!   scaffold.mjs                               # 自动同步 act-and-observe.mjs 至套件仓 shared/
+    mindmap/
+!     schema.mjs                               # 扩展 na/naReason/caseType/nodeKind/routes, MAX_NODES=1200
+!     svg.mjs                                  # 补充 N/A 状态徽章样式
+!     html.mjs                                 # 离线交互脑图同步支持 N/A 徽章
+    report/
+!     fingerprint.mjs                          # 双分支提取 Playwright 原生 annotations 并按 (type,desc) 聚合
+!     index.mjs                                # 汇总 warnings 与 coverage 并写入 triage-summary.json
+!     renderer.mjs                             # XSS 安全渲染 #sec-warnings、#sec-coverage 与 .step-act-act
+  references/
++   coverage-confirmation-protocol.md          # 三级确认、原语与 verify-spec 兼容约定（零 frontmatter）
+!   test-verification-gate.md                  # 补充 Gate 7 覆盖对账与变异反证说明
+  skills/
+!   lily-qa-plan/SKILL.md                      # 固化两步确认协议（<=120 行）
+!   lily-qa-gen/SKILL.md                       # 固化 1:1 核对、actAndObserve 与 annotations（<=120 行）
+!   lily-qa-auto/SKILL.md                      # complex 档串联两步确认与 check-coverage（<=120 行）
+  test/
++   coverage-and-primitives.test.mjs           # 正反例、点分 ID、多 project、瞬态异常、XSS 与变异反证单测</code></pre>
+
+      <h3><span class="material-symbols-outlined" aria-hidden="true">code</span>核心片段：<code>actAndObserve</code>（拟议代码）</h3>
+      <pre tabindex="0"><code class="language-javascript">const FATAL_CLOSED_RE = /Target (?:page|context|browser)[^]*closed|Browser has been closed|Page closed/i;
+
+export async function actAndObserve(
+  page,
+  { label, before, act, after = before, assertDelta, timeoutMs = 8000, intervalMs = 200, logger = console.log } = {},
+) {
+  if (!label || typeof label !== 'string' || typeof before !== 'function' || typeof act !== 'function'
+      || typeof after !== 'function' || typeof assertDelta !== 'function') {
+    throw new Error('ACT_AND_OBSERVE_INVALID_ARGS');
+  }
+  const startedAt = Date.now();
+  const safeLabel = label.trim().slice(0, 80);
+  let beforeState;
+  try {
+    beforeState = await before();
+    await act(); // 定位不到或点击失败直接报错，绝不静默跳过
+  } catch (err) {
+    emitStep(logger, { action: 'act', label: safeLabel, url: safeUrl(page), detail: `FAILED: ${String(err?.message || err).slice(0, 140)}` });
+    throw err;
+  }
+
+  const deadline = Date.now() + Math.max(0, Number(timeoutMs) || 0);
+  let afterState; let lastError = null; let passed = false;
+  while (true) {
+    try {
+      afterState = await after();
+      const verdict = await assertDelta(beforeState, afterState);
+      if (verdict === true || verdict === undefined) { passed = true; break; }
+      lastError = new Error(`assertDelta returned non-true value (${summarizeState(verdict)})`);
+    } catch (err) {
+      lastError = err;
+      if (FATAL_CLOSED_RE.test(String(err?.message || err))) break;
+    }
+    if (Date.now() >= deadline) break;
+    await new Promise((r) => setTimeout(r, Math.max(20, Number(intervalMs) || 200)));
+  }
+  const elapsedMs = Date.now() - startedAt;
+  const summary = `before=${summarizeState(beforeState)} -> after=${summarizeState(afterState)}`;
+  emitStep(logger, { action: 'act', label: safeLabel, url: safeUrl(page), detail: passed ? `${summary} (${elapsedMs}ms)` : `FAILED: ${summary}` });
+  if (!passed) throw new Error(`ACT_AND_OBSERVE_NO_DELTA [${safeLabel}]: ${lastError?.message || 'no delta'} | ${summary}`);
+  return { ok: true, label: safeLabel, before: beforeState, after: afterState, elapsedMs };
+}</code></pre>
+    </section>
+
+    <section id="summary">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">verified</span>方案小结</h2>
+      <p>修订版彻底收敛了所有对账边界与假绿缝隙：<code>verify-spec.mjs</code> 保持 0 修改，<code>check-coverage.mjs</code> 借助 Playwright 原生 <code>--list / --results</code> 消除脆弱正则解析，<code>actAndObserve</code> 兼顾导航瞬态容错与严格真值校验，报告层全量落实 XSS 转义与双分支告警聚合。</p>
+    </section>
+  </main>
+
+  <script type="module">
+    window.hljs?.highlightAll();
+    document.fonts.load('20px "Material Symbols Outlined"').then(fonts => {
+      if (fonts.length) document.documentElement.classList.add('symbols-ready');
+    }).catch(() => {});
+
+    const diagrams = [...document.querySelectorAll('[data-diagram]')];
+    if (diagrams.length) {
+      try {
+        const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.esm.min.mjs');
+        const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+        let pending = Promise.resolve();
+        let renderedTheme;
+
+        async function renderDiagrams() {
+          const theme = colorScheme.matches ? 'dark' : 'neutral';
+          if (theme === renderedTheme) return;
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'strict',
+            suppressErrorRendering: true,
+            htmlLabels: false,
+            theme,
+            fontFamily: getComputedStyle(document.body).fontFamily
+          });
+          for (const [index, figure] of diagrams.entries()) {
+            const output = figure.querySelector('.diagram-output');
+            const source = figure.querySelector('[data-mermaid]');
+            try {
+              const { svg } = await mermaid.render(`review-${theme}-${index + 1}`, source.textContent.trim());
+              output.innerHTML = svg;
+              const drawing = output.querySelector('svg');
+              drawing.style.setProperty('--diagram-width', `${drawing.viewBox.baseVal.width}px`);
+              output.hidden = false;
+              source.closest('details').hidden = true;
+            } catch (error) {
+              output.hidden = true;
+              source.closest('details').hidden = false;
+              console.warn('图表未能绘制', error);
+            }
+          }
+          renderedTheme = theme;
+        }
+
+        function scheduleRender() {
+          pending = pending.then(renderDiagrams);
+        }
+
+        colorScheme.addEventListener('change', scheduleRender);
+        scheduleRender();
+      } catch (error) {
+        console.warn('图表组件未能加载', error);
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "note": "Curated internal reference docs (YAML frontmatter stripped; never registered as IDE host skills).",
+  "updatedAt": "2026-12-28",
+  "sources": {
+    "playwright-e2e": {
+      "source": "https://qaskills.sh/api/skills/playwright-e2e",
+      "license": "MIT",
+      "file": "qaskills/playwright-e2e.md",
+      "syncedAt": "2026-12-28",
+      "sha256": "ffb10cc2cc606d1901cbffef16d60946afe547bf279a5415b85b4afd0e6e8ce5"
+    },
+    "playwright-api": {
+      "source": "https://qaskills.sh/api/skills/playwright-api",
+      "license": "MIT",
+      "file": "qaskills/playwright-api.md",
+      "syncedAt": "2026-12-28",
+      "sha256": "af2edc345bedf84f93b0918420f223ca83f08b4a8bb97003189c7109a9097417"
+    },
+    "negative-test-generator": {
+      "source": "https://qaskills.sh/api/skills/negative-test-generator",
+      "license": "MIT",
+      "file": "qaskills/negative-test-generator.md",
+      "syncedAt": "2026-12-28",
+      "sha256": "b280a55cb134f3c4bdeb74def3119b0cfa456e9c96856fab5e348ea0322fda85"
+    },
+    "boundary-value-generator": {
+      "source": "https://qaskills.sh/api/skills/boundary-value-generator",
+      "license": "MIT",
+      "file": "qaskills/boundary-value-generator.md",
+      "syncedAt": "2026-12-28",
+      "sha256": "1f3bb0a893c911091a551d1cb6238887792aa93eb4ed4cdd442d6f2090648e83"
+    },
+    "state-machine-test-generator": {
+      "source": "https://qaskills.sh/api/skills/state-machine-test-generator",
+      "license": "MIT",
+      "file": "qaskills/state-machine-test-generator.md",
+      "syncedAt": "2026-12-28",
+      "sha256": "90a55fb9d26953b84ec64ef5204aaa84175668fe9cbaf4a3f0580e833d42bc22"
+    },
+    "flaky-test-doctor": {
+      "source": "https://qaskills.sh/api/skills/flaky-test-doctor",
+      "license": "MIT",
+      "file": "qaskills/flaky-test-doctor.md",
+      "syncedAt": "2026-12-28",
+      "sha256": "15f920256b04250c4360d003ff65b8ae7c91b443d5de923525d942b37496fb40"
+    }
+  }
+}

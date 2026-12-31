@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>断言评估：识别错、漏、假、慢与 5 重防假绿门禁 · LILY QA 自动化测试体系</title>
+  <style>:root{--ink:#112b50;--muted:#536780;--line:#dce5ee;--paper:#fff;--blue:#2463bb;--blue-soft:#eaf2ff;--orange:#ec5a36;--orange-soft:#fff3eb;--soft:#f5f8fc;--mint:#1b7a62;--mint-soft:#e8f6f0;--purple:#6d4ea1;--purple-soft:#f3effa;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;color:var(--ink);background:var(--paper);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.8;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+button,summary{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 14px;color:var(--ink)}button:hover{background:var(--soft)}
+.layout{max-width:1520px;margin:auto;display:grid;grid-template-columns:224px minmax(0,1fr);gap:54px;padding:0 42px}
+.rail{position:sticky;top:0;height:100vh;padding:34px 0 24px;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.brand{font-weight:850;font-size:29px;letter-spacing:-1px;color:var(--ink)}.brand span{color:var(--orange)}
+.rail small{color:var(--muted);font-size:12px}
+.rail nav{margin-top:24px;padding-right:18px;display:grid;gap:6px;overflow-y:auto}
+.rail nav a{display:flex;gap:11px;align-items:center;padding:9px 10px;border-radius:6px;color:var(--muted);font-size:13.5px;line-height:1.45}
+.rail nav b{font:600 11.5px var(--mono);color:#8397b1;min-width:20px}
+.rail nav a.active{color:var(--blue);background:var(--blue-soft);font-weight:700}
+.rail-foot{margin-top:auto;padding:18px 18px 0 0;font-size:12px;color:var(--muted);line-height:1.65;border-top:1px solid var(--line)}
+main{min-width:0}
+.lesson-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line);font-size:13px}
+.lesson-nav a{display:inline-flex;align-items:center;min-height:38px;padding:6px 14px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+.lesson-nav a:last-child{color:var(--blue);background:var(--soft)}.lesson-nav .position{font-size:12px;color:var(--muted)}
+.lesson-nav.bottom{margin:0 0 36px;border-top:1px solid var(--line);border-bottom:0}
+header{padding:42px 0 32px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;font-weight:700;color:var(--blue);letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(30px,3.1vw,48px);line-height:1.26;margin:14px 0 18px;letter-spacing:-1.2px}h1 em{font-style:normal;color:var(--blue)}
+.lead{font-size:18.5px;font-weight:500;margin:0 0 14px;color:var(--ink);max-width:880px}
+.intro-note{font-size:13.5px;color:var(--muted);max-width:880px;margin:0}
+.toolbar{display:flex;align-items:center;gap:14px;margin-top:20px;font-size:13px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:24px 0 6px}
+.stats div{padding:16px 12px 16px 0}.stats strong{display:block;font-size:27px;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stats div:last-child strong{color:var(--orange)}.stats span{font-size:12px;color:var(--muted)}
+.method{padding:42px 0;border-bottom:1px solid var(--line)}
+.section-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:22px}
+.number{font:750 30px/1.35 var(--mono);color:#afc7e3;min-width:44px}
+h2{font-size:27px;line-height:1.4;margin:0 0 6px}h3{margin:0;font-size:18px;line-height:1.55}
+.section-description{color:var(--muted);font-size:15.5px;line-height:1.85;margin:0;max-width:880px}
+.visual{margin:20px 0 24px;background:#f8fafd;border:1px solid #e2eaf4;border-radius:12px;padding:18px 16px 12px;overflow-x:auto}
+.visual svg{display:block;width:100%;height:auto;min-width:640px}
+.visual figcaption{font-size:12.5px;color:var(--muted);padding:10px 4px 2px;line-height:1.7}
+.card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px}
+.card{min-width:0;border:1px solid var(--line);border-radius:11px;padding:21px;background:#fff;display:flex;flex-direction:column}
+.card:last-child:nth-child(odd){grid-column:1/-1}
+.card-heading{display:flex;gap:10px;align-items:center}
+.card-index{font:600 11px/1.5 var(--mono);color:var(--blue);background:var(--blue-soft);padding:3px 8px;border-radius:4px;white-space:nowrap}
+.tone-orange .card-index{color:#a2551e;background:var(--orange-soft)}
+.tone-purple .card-index{color:var(--purple);background:var(--purple-soft)}
+.tone-mint .card-index{color:var(--mint);background:var(--mint-soft)}
+.problem{font-size:14.2px;color:var(--muted);line-height:1.85;margin:10px 0 14px}
+.meta-list{margin:0 0 14px;padding-left:18px;font-size:13.5px;color:#354e6b;line-height:1.85}
+.meta-list li{margin:4px 0}
+.terminal{margin:12px 0 0;border:1px solid #303640;border-radius:9px;background:#191c22;overflow:hidden}
+.terminal-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;background:#242831;border-bottom:1px solid #323844;color:#b4c0d0;font:11.5px var(--mono)}
+.dots{display:flex;gap:6px;align-items:center}.dots i{display:block;width:9px;height:9px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.copy-btn{background:#323846;border:1px solid #4d5668;color:#eef3f9;font-size:11.5px;padding:3px 9px;border-radius:5px}
+.copy-btn:hover{background:#434c5e}
+.terminal pre{margin:0;padding:14px 16px 16px;color:#e6ebf2;font:12.6px/1.85 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.field{color:#81d4fa}.ok{color:#6ee7b7}.warn{color:#fcd34d}.bad{color:#fca5a5}.cm{color:#8fa38f}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}
+.panel{border-radius:14px;padding:24px;border:1.5px solid #b5d0ef;background:#f2f8ff}
+.panel.warm{border-color:#fbc79f;background:#fff8f2}
+.panel h3{font-size:21px;margin:0 0 14px;color:var(--ink)}
+.panel ul{margin:0;padding-left:20px;font-size:14px;color:#334e6c;line-height:1.9}
+.panel li{margin:8px 0}
+.callout{margin:20px 0;padding:16px 20px;border-left:3.5px solid var(--mint);background:var(--mint-soft);border-radius:0 8px 8px 0;font-size:14.2px;color:#17473a;line-height:1.85}
+.callout.warn-box{border-left-color:var(--orange);background:var(--orange-soft);color:#6c2e12}
+.gov-list{display:grid;gap:18px;margin-top:14px}
+.gov-item{padding:22px 24px;border:1px solid var(--line);border-radius:10px;background:#fafcff}
+.stage-num{font:700 12px var(--mono);color:var(--blue);background:var(--blue-soft);padding:3px 8px;border-radius:5px;margin-right:10px}
+.quote{margin:12px 0 6px;padding:14px 18px;border-left:3px solid var(--blue);background:#edf4fd;border-radius:0 6px 6px 0}
+.quote::before{content:attr(data-kind);display:block;color:var(--blue);font:700 10.5px/1.6 var(--mono);letter-spacing:.7px;margin-bottom:6px}
+.quote p{margin:0;font-size:14px;color:#244364;line-height:1.85}
+details.example{border:1px solid var(--line);border-radius:10px;margin-top:18px;overflow:hidden;background:#fff}
+details.example summary{padding:15px 18px;background:#f7faff;cursor:pointer;font-weight:650;font-size:14.5px;display:flex;align-items:center;gap:10px;list-style:none}
+details.example summary::-webkit-details-marker{display:none}
+details.example summary::before{content:'+';color:var(--blue);font-size:20px;font-weight:600;line-height:1}
+details.example[open] summary::before{content:'−'}
+details.example .ex-body{padding:16px 18px 20px;border-top:1px solid var(--line);font-size:14px;color:#354e6b}
+.table-wrap{overflow-x:auto;margin:16px 0}
+table.spec{width:100%;border-collapse:collapse;font-size:13.6px;min-width:640px}
+table.spec th,table.spec td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.75}
+table.spec th{font-size:12px;color:var(--muted);background:var(--soft);font-weight:700}
+p code,li code,td code{font-family:var(--mono);font-size:.87em;background:#eef3f8;padding:2px 5px;border-radius:4px;color:#0f2942}
+.classifier{margin-top:22px;padding:22px 24px;border:1px solid #c7dcef;border-radius:12px;background:#f6faff}
+.classifier h3{margin:0 0 8px}.classifier>p{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.scenarios{display:flex;flex-wrap:wrap;gap:9px}
+.scenarios button{font-size:13px;padding:8px 13px;border-radius:7px;background:#fff}
+.scenarios button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.scenario-out{margin-top:16px;padding-top:16px;border-top:1px solid #cad8e8;display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:start}
+.tier-pill{display:inline-block;padding:6px 12px;border-radius:8px;font:700 15px var(--mono);text-align:center}
+.tier-0{background:#e2e8f0;color:#334155}.tier-s{background:var(--mint-soft);color:var(--mint)}.tier-c{background:var(--orange-soft);color:#b93815}
+.closing{padding:30px 0}.closing strong{font-size:21px;line-height:1.65}.closing p{font-size:13px;color:var(--muted);margin:10px 0 0}
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--blue);z-index:20}
+@media(max-width:1000px){.card-grid,.compare-grid{grid-template-columns:1fr}.card:last-child:nth-child(odd){grid-column:auto}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:740px){.layout{display:block;padding:0 18px}.rail{position:static;height:auto;padding:20px 0 10px;border-right:0;border-bottom:1px solid var(--line)}.rail nav{display:flex;overflow-x:auto;margin-top:10px;padding:0 0 6px}.rail nav a{white-space:nowrap}.rail-foot{display:none}.scenario-out{grid-template-columns:1fr}}
+@media print{.rail,.lesson-nav,.toolbar,.progress,.copy-btn,.classifier{display:none!important}.layout{display:block;padding:0}}</style>
+</head>
+<body id="top">
+  <div class="progress"></div>
+  <div class="layout">
+    <aside class="rail">
+      <a class="brand" href="#top">Assert<span>.</span></a>
+      <small>如何判断断言对不对 · AI 如何评估</small>
+      <nav><a href="#wrong"><b>01</b>错：判错与失真</a><a href="#missing"><b>02</b>漏：边界与终态</a><a href="#false-pass"><b>03</b>假：假绿与冒充</a><a href="#slow"><b>04</b>慢：硬等与滥跑</a><a href="#gates"><b>05</b>6 重自校验门禁</a><a href="#benchmark"><b>06</b>主站黄金评测集</a></nav>
+      <div class="rail-foot">LILY QA 之法 · 02 / 07</div>
+    </aside>
+    <main>
+      <nav class="lesson-nav"><a href="overview.html">← 上一篇：架构总览与隔离</a><span class="position">02 / 07 · 断言质量评估方法论</span><a href="../shu/workflow-tiers.html">下一篇：三档低 Token 路由 →</a></nav>
+      <header>
+        <div class="eyebrow">ASSERTION EVALUATION / WHO TESTS THE TESTS</div>
+        <h1>断言评估<br><em>识别错、漏、假、慢，根治假绿</em></h1>
+        <p class="lead">AI 生成自动化代码最大的隐患不是“跑报错”，而是“看起来一片绿，其实什么真 Bug 都抓不住”。本篇完整回答：如何判断断言对不对，以及 AI 怎样客观评估断言质量。</p>
+        <p class="intro-note">完全对齐公司 Verify 方法论的「错、漏、假、慢」四维分类，结合 LILY 主站/后台/AI 真实踩坑场景，落盘为 6 重可执行自校验门禁（含录屏视觉可观测性规范）+ 主站黄金评测集。</p>
+        
+        <div class="toolbar"><button id="print" type="button">打印 / 保存 PDF</button><a href="#wrong">开始阅读正文 ↓</a></div>
+      </header>
+      
+      <section class="method" id="wrong">
+        <div class="section-head"><span class="number">01</span><div><h2>错：断言标准本身错位，或失去区分好坏的能力</h2><p class="section-description">以下 4 种“错”，是最常导致 AI 自动化测试失效或制造噪音的根源。</p></div></div>
+        <div class="card-grid">
+          <article class="card">
+            <div class="card-heading"><span class="card-index">错-01</span><h3>同源自证（抄实现写期望）</h3></div>
+            <p class="problem">AI 刚读完业务代码或开发写的 <code>TEST_PLAN.md</code>，顺手把代码里的 bug 逻辑当成预期值，结果“实现错 + 断言也按错的写 = 绿灯”。</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>真实反例与治理</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="bad">错误做法：</span>源码把 /es-mx 误拼成 /zh-cn/zh-cn，测试照着实际重定向 URL 写 expect
+<span class="ok">治理规则：</span>lily-qa 硬屏蔽 TEST_PLAN*.md；预期只能来自业务契约、协议标准与真实样本
+<span class="field">AI 评估问法：</span>“如果不看这行源码实现，单看需求与协议，预期值还能独立推导出来吗？”</code></pre></div>
+          </article>
+          <article class="card">
+            <div class="card-heading"><span class="card-index">错-02</span><h3>无区分力断言（坏页面也能过）</h3></div>
+            <p class="problem">只断言 <code>status === 200</code>，但真实线上 0-product 空筛选列表页、ThinkPHP 模板原样泄露 <code>{$cert_url}</code>、假 200 坏图（<code>naturalWidth===0</code>）返回的也全是 200！</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>弱断言 vs 强断言</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="bad">弱断言（假绿）：</span>expect(res.status()).toBe(200);
+<span class="ok">强断言（有区分力）：</span>
+expect(res.status()).toBe(200);
+expect(await page.locator('.product-card').count()).toBeGreaterThan(0);
+expect(seo.issues).toEqual([]);   <span class="cm">// 拦截 noindex / 缺失 H1 / 未解析 {$...}</span>
+expect(media.issues).toEqual([]); <span class="cm">// 拦截 naturalWidth===0 假 200 坏图</span></code></pre></div>
+          </article>
+          <article class="card">
+            <div class="card-heading"><span class="card-index">错-03</span><h3>标准漂移（Healer 偷偷把真 Bug 修绿）</h3></div>
+            <p class="problem">回归跑挂后，AI 为了交差把 <code>toBe(100)</code> 放宽成 <code>toBeGreaterThan(0)</code>，或者把报错断言删掉——这是自动化测试最致命的反模式。</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>lily-qa-triage 强制红线</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="field">四分法先定性：</span>code_bug | legacy_data | legit_ui_change | flaky_test
+<span class="bad">绝对禁止：</span>对 code_bug 与 legacy_data 删除、注释或放宽任何断言
+<span class="ok">唯一放行：</span>仅在人工/diff 确认为合法 UI 改版后，允许更新定位器且保持验收强度不降</code></pre></div>
+          </article>
+          <article class="card">
+            <div class="card-heading"><span class="card-index">错-04</span><h3>绑定内部实现细节（重构即大面积误报）</h3></div>
+            <p class="problem">断言脆弱的 DOM 嵌套路径或私有内部类名，业务行为明明完全正确，研发一调布局测试全红，团队很快就会把测试关掉。</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>定位器契约分级</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="bad">脆定位器（verify-spec 告警）：</span>page.locator('div &gt; div &gt; span:nth-child(3)')
+<span class="ok">稳定位器（语义优先）：</span>
+  1. page.getByRole('button', { name: /Request a Quote/i })
+  2. page.getByLabel('Email Address')
+  3. page.getByTestId('pdp-add-to-cart')</code></pre></div>
+          </article>
+          <article class="gov-item" id="visual-hud-gate">
+            <h3><span class="stage-num">Gate 6</span>录屏视觉可观测性门禁（滚屏 + 模拟地址栏 + 红框高亮真点击）</h3>
+            <p class="problem"><strong>无头浏览器录屏默认不带地址栏，且仅停在首屏会漏检懒加载坏图、底部遮挡与死链入口位置。</strong>通过 <code>shared/qa-visual-hud.mjs</code> 与 <code>auditPageWithScroll()</code>，确保每条 Bug 复现 MP4 让研发 3 秒看清“当前路由 → 滚动定位 → 点击了哪个按钮/卡片 → 跳转后 404 路由”：</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>404 死链视觉点击复现标准范式（零 waitForTimeout）</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="ok">1. attachQaHudListener(page)</span>   — 底部悬浮模拟地址栏（pointer-events:none + data-lily-qa-hud，布局审计自动忽略）
+<span class="ok">2. smoothScrollForVideo(page)</span>  — 通过 document.scrollingElement 步进滚屏 0%→35%→70%→100%，触发懒加载坏图检测
+<span class="ok">3. visualHighlightAndClickLink</span> — 命中 404 后滚到该 &lt;a&gt;、画 4px 亮红框 + 红点准星 + 防贴边路由气泡停帧 1.4s，
+                                 真实点击跳入 404 页并在红底 HTTP 404 地址栏停帧 1.5s，最后再抛断言红灯</code></pre></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="method tone-orange" id="missing">
+        <div class="section-head"><span class="number">02</span><div><h2>漏：漏高危边界、漏最终回执、漏视觉几何异常</h2><p class="section-description">417 条历史 BUG 证明：只测 Happy Path 几乎拦不住线上严重事故。</p></div></div>
+        <div class="card-grid">
+          <article class="card">
+            <div class="card-heading"><span class="card-index">漏-01</span><h3>漏 4 组 QASkills 通用边界</h3></div>
+            <p class="problem">历史上最常复发的 4 类线上缺陷刚好对应 4 组通用边界：空值/数组注入、0ms 防抖竞态与状态往返可逆、401/403/409 分治、301→404 与文案拥挤重叠。</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>按档位克制组合（绝不盲目笛卡尔积）</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="field">simple 档：</span>主路径 + 挑最贴合改动的 1 组高危边界（1~3 条断言）
+<span class="field">complex 档：</span>按 impact 命中的通用不变量，自动组合 2~4 组边界进入脑图：
+  • 5 种空值 + 数组注入 (?q[x]=a) + 超长 >255 / 超大页码 999999999
+  • 0ms 改量立即提交 + A→B→A 切回不丢按钮 + 请求中断不毁购物车
+  • 401/403/409 分治 + 多语种/预览态隔离 + 301→404 & 文案几何重叠</code></pre></div>
+          </article>
+          <article class="card">
+            <div class="card-heading"><span class="card-index">漏-02</span><h3>只验前端 Toast，漏验真实后端回执（前台假成功）</h3></div>
+            <p class="problem">真实事故 <code>#7126842709</code>：表单附件超限时前台弹“提交成功”，后台却直接丢单！只断言页面出现绿色提示框完全抓不到这类高损 Bug。</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>必须前端观察 + 网络回执双断言</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="ok">const [resp] = await Promise.all([</span>
+  page.waitForResponse(r =&gt; r.url().includes('/api/quote') &amp;&amp; r.request().method() === 'POST'),
+  page.getByRole('button', { name: /Submit/i }).click(),
+]);
+expect(resp.status()).toBe(200);
+const body = await resp.json();
+expect(body.ok).toBe(true);</code></pre></div>
+          </article>
+          <article class="gov-item" id="visual-hud-gate">
+            <h3><span class="stage-num">Gate 6</span>录屏视觉可观测性门禁（滚屏 + 模拟地址栏 + 红框高亮真点击）</h3>
+            <p class="problem"><strong>无头浏览器录屏默认不带地址栏，且仅停在首屏会漏检懒加载坏图、底部遮挡与死链入口位置。</strong>通过 <code>shared/qa-visual-hud.mjs</code> 与 <code>auditPageWithScroll()</code>，确保每条 Bug 复现 MP4 让研发 3 秒看清“当前路由 → 滚动定位 → 点击了哪个按钮/卡片 → 跳转后 404 路由”：</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>404 死链视觉点击复现标准范式（零 waitForTimeout）</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="ok">1. attachQaHudListener(page)</span>   — 底部悬浮模拟地址栏（pointer-events:none + data-lily-qa-hud，布局审计自动忽略）
+<span class="ok">2. smoothScrollForVideo(page)</span>  — 通过 document.scrollingElement 步进滚屏 0%→35%→70%→100%，触发懒加载坏图检测
+<span class="ok">3. visualHighlightAndClickLink</span> — 命中 404 后滚到该 &lt;a&gt;、画 4px 亮红框 + 红点准星 + 防贴边路由气泡停帧 1.4s，
+                                 真实点击跳入 404 页并在红底 HTTP 404 地址栏停帧 1.5s，最后再抛断言红灯</code></pre></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="method tone-purple" id="false-pass">
+        <div class="section-head"><span class="number">03</span><div><h2>假：空断言、0 用例假 PASS、替身冒充与静默未生效</h2><p class="section-description">让“什么都没验证到”伪装成“100% 通过”，比没有测试更危险。</p></div></div>
+        <div class="card-grid">
+          <article class="card">
+            <div class="card-heading"><span class="card-index">假-01</span><h3>同文件多用例掩盖 0 断言假绿 &amp; 0 用例报告伪造 PASS</h3></div>
+            <p class="problem">用例 A 写了 3 个 <code>expect()</code>，用例 B 写了 0 个 <code>expect()</code>——全文件计数检查会被蒙混过关；过滤标签写错导致 0 条用例执行，传统报告器也会吐出绿色 <code>100% PASS</code>。</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>lily-qa 双重确定性兜底</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="ok">1. verify-spec 按每个 test() 块独立检查 expect()：</span>
+   test('real', () =&gt; { expect(1).toBe(1); expect(2).toBe(2); });
+   test('fake green', async ({ page }) =&gt; { await page.goto('/'); });
+   <span class="bad">→ 报错 POSSIBLE_ASSERTION_FREE_TEST: 1 test block(s) with zero expect()</span>
+
+<span class="ok">2. report 生成器遇到 total === 0：</span>
+   passRate = null (展示 N/A) + 橙色告警徽章 "NO TESTS (0)"，绝不吐绿灯</code></pre></div>
+          </article>
+          <article class="card">
+            <div class="card-heading"><span class="card-index">假-02</span><h3>替身冒充与拦截器误杀</h3></div>
+            <p class="problem">① 正向业务测试把被测接口 mock 成固定 200；② 埋点拦截把 <code>gtm.js</code> 也返 <code>204</code> 导致页面根本发不出 GA4 事件；③ 查询串拼上 <code>analytics.google.com/g/collect</code> 企图绕过 <code>prod</code> 只读守卫。</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>主站底座已内置防护（tracking.mjs）</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="ok">✔</span> 默认只拦数据信标 (g/collect, conversion, clarity, /ab-api/.../events)
+<span class="ok">✔</span> 保留 gtm.js / gtag/js 正常执行，真实触发 GA4 事件再拦 204
+<span class="ok">✔</span> 严格按 URL.hostname + pathname 锚定，查询串伪装必被 prod 只读守卫阻断</code></pre></div>
+          </article>
+          <article class="gov-item" id="visual-hud-gate">
+            <h3><span class="stage-num">Gate 6</span>录屏视觉可观测性门禁（滚屏 + 模拟地址栏 + 红框高亮真点击）</h3>
+            <p class="problem"><strong>无头浏览器录屏默认不带地址栏，且仅停在首屏会漏检懒加载坏图、底部遮挡与死链入口位置。</strong>通过 <code>shared/qa-visual-hud.mjs</code> 与 <code>auditPageWithScroll()</code>，确保每条 Bug 复现 MP4 让研发 3 秒看清“当前路由 → 滚动定位 → 点击了哪个按钮/卡片 → 跳转后 404 路由”：</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>404 死链视觉点击复现标准范式（零 waitForTimeout）</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="ok">1. attachQaHudListener(page)</span>   — 底部悬浮模拟地址栏（pointer-events:none + data-lily-qa-hud，布局审计自动忽略）
+<span class="ok">2. smoothScrollForVideo(page)</span>  — 通过 document.scrollingElement 步进滚屏 0%→35%→70%→100%，触发懒加载坏图检测
+<span class="ok">3. visualHighlightAndClickLink</span> — 命中 404 后滚到该 &lt;a&gt;、画 4px 亮红框 + 红点准星 + 防贴边路由气泡停帧 1.4s，
+                                 真实点击跳入 404 页并在红底 HTTP 404 地址栏停帧 1.5s，最后再抛断言红灯</code></pre></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="method tone-mint" id="slow">
+        <div class="section-head"><span class="number">04</span><div><h2>慢：硬等待、全量滥跑与无意义重跑</h2><p class="section-description">跑一次耗时半小时且天天偶发红灯的套件，注定被团队束之高阁。</p></div></div>
+        <div class="callout"><strong>三道提速护栏：</strong>① <code>verify-spec</code> 零容忍拦下 <code>waitForTimeout</code> / <code>sleep</code>，强制 Web-first 自动等待；② <code>impact</code> 按 <code>git diff</code> 精准只跑受影响套件并按 <code>tier0/simple/complex</code> 自动降档；③ 报告器按确定性指纹把 19 条同类报错折叠成 2~3 张卡片，诊断秒级定位。</div>
+      </section>
+
+      <section class="method" id="gates">
+        <div class="section-head"><span class="number">05</span><div><h2>AI 如何系统评估断言：6 重可验证自校验门禁</h2><p class="section-description">严禁让 AI 仅凭主观感觉评价“这条断言写得不错”。所有新生成或修改的 <code>.spec.ts</code> 必须过齐以下 6 重门禁才允许标为 <code>done</code>。</p></div></div>
+        <div class="gov-list">
+          <article class="gov-item">
+            <h3><span class="stage-num">Gate 1</span>零 Token 静态规范门禁（<code>lily-qa verify-spec</code> + <code>tsc --noEmit</code>）</h3>
+            <p class="problem">剥离注释后逐 <code>test()</code> 块检查：零硬等待、零 <code>.only/.skip</code>、每条用例必有实质 <code>expect()</code>、零运行时 LLM SDK 导入、告警脆 CSS/XPath 与缺失 <code>Value:</code> 契约头。</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>一键校验单个文件或整个套件目录</span><button type="button" class="copy-btn">复制</button></div><pre><code>node ~/.lily-qa/runtime/bin/lily-qa.mjs verify-spec ../lily-qa-suites/suites/main-site/
+<span class="ok">{"ok": true, "checkedFiles": 12, "totalErrors": 0, "totalWarnings": 0}</span></code></pre></div>
+          </article>
+          <article class="gov-item">
+            <h3><span class="stage-num">Gate 2</span>变异 / 故障注入反证（最硬的“先红后绿”证明）</h3>
+            <p class="problem"><strong>判断一条断言是否真的有效，唯一铁证是“把被测对象改坏时它能不能精准变红”。</strong>对关键 P0 回归用例，AI 在 <code>/lily-qa-gen</code> 阶段必须做一次反证：在未修复代码基线跑一次确认变红，或临时通过 <code>page.route</code> 注入 500/404/<code>noindex</code>/空数组/假 200 坏图确认在预期断言行精准失败，撤回注入后立刻变绿。</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>用 page.route 做 3 秒零侵入故障注入反证示例</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="cm">// 临时注入假 200 坏响应或 noindex，确认断言必红；验证完立刻移除</span>
+await page.route('**/products/6205-2rs', async (route) =&gt; {
+  const res = await route.fetch();
+  const body = (await res.text()).replace('&lt;/head&gt;', '&lt;meta name="robots" content="noindex"&gt;&lt;/head&gt;');
+  await route.fulfill({ response: res, body });
+});
+<span class="bad">// 预期结果：必须触发 PROD_NOINDEX 红灯！如果依然绿灯，说明这条断言是假绿，立即重写！</span></code></pre></div>
+          </article>
+          <article class="gov-item">
+            <h3><span class="stage-num">Gate 3</span>真实环境连续 3 遍抗抖动验证（<code>--repeat-each=3</code>）</h3>
+            <p class="problem">跑 1 遍绿可能是运气；连续跑 3 遍 3/3 全绿且确认真实发出了目标网络请求，才能排除竞态和环境抖动。</p>
+          </article>
+          <article class="gov-item">
+            <h3><span class="stage-num">Gate 4</span>AI 四问契约复审 + Playwright Trace 证据抽检</h3>
+            <blockquote class="quote" data-kind="每条新用例必带 Value 契约头">
+              <p><code>// Value: protects=详情页切变体同步价格与图纸; fails_when=切无价再切有价购买按钮消失或残留旧图纸; why_new=smoke 仅测首屏未测变体状态机</code><br>AI 评审断言时逐项核对：① 是否保护外部可观察契约？② 何种真实回归会让它挂？③ 是否覆盖空值/终态回执？④ Trace 截图与 Network 面板是否证实点对了元素？</p>
+            </blockquote>
+          </article>
+          <article class="gov-item" id="benchmark">
+            <h3><span class="stage-num">Gate 5</span>主站黄金评测集（Eval Benchmark：精确率 × 召回率）</h3>
+            <p class="problem">用你们真实主站构建双态黄金评测集，定期量化评估整套自动化测试“抓真 Bug 的能力（召回率）”和“不乱报警的能力（精确率）”：</p>
+            <div class="compare-grid">
+              <div class="panel">
+                <h3>正样本集（测精确率：必须 100% 绿）</h3>
+                <ul>
+                  <li>5 语种首页（EN/ES/PT/DE/ZH）+ 中文独立站</li>
+                  <li>44 大类代表分类页 + 35 详情页分支代表 SKU</li>
+                  <li>带 <code>gclid</code> 的合法单跳 <code>301 → 200</code> 旧链</li>
+                  <li>AB <code>variantA/B</code>（15 位 <code>lily.</code>）与 <code>crawler</code> 对照组</li>
+                </ul>
+              </div>
+              <div class="panel warm">
+                <h3>历史故障样本集（测召回率：必须 100% 红）</h3>
+                <ul>
+                  <li>脏维度键 <code>"0029176086533"</code>、<code>NaN</code>、空分类/空品牌</li>
+                  <li><code>301 → 404</code>、重定向死循环、误用 <code>302</code>、丢 <code>gclid</code></li>
+                  <li>假 200 坏图（<code>naturalWidth===0</code>）、首屏 <code>loading="lazy"</code></li>
+                  <li>1250px/320px 文案重叠、表格单字竖排、LiveChat 遮挡 CTA</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+          <article class="gov-item" id="visual-hud-gate">
+            <h3><span class="stage-num">Gate 6</span>录屏视觉可观测性门禁（滚屏 + 模拟地址栏 + 红框高亮真点击）</h3>
+            <p class="problem"><strong>无头浏览器录屏默认不带地址栏，且仅停在首屏会漏检懒加载坏图、底部遮挡与死链入口位置。</strong>通过 <code>shared/qa-visual-hud.mjs</code> 与 <code>auditPageWithScroll()</code>，确保每条 Bug 复现 MP4 让研发 3 秒看清“当前路由 → 滚动定位 → 点击了哪个按钮/卡片 → 跳转后 404 路由”：</p>
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>404 死链视觉点击复现标准范式（零 waitForTimeout）</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="ok">1. attachQaHudListener(page)</span>   — 底部悬浮模拟地址栏（pointer-events:none + data-lily-qa-hud，布局审计自动忽略）
+<span class="ok">2. smoothScrollForVideo(page)</span>  — 通过 document.scrollingElement 步进滚屏 0%→35%→70%→100%，触发懒加载坏图检测
+<span class="ok">3. visualHighlightAndClickLink</span> — 命中 404 后滚到该 &lt;a&gt;、画 4px 亮红框 + 红点准星 + 防贴边路由气泡停帧 1.4s，
+                                 真实点击跳入 404 页并在红底 HTTP 404 地址栏停帧 1.5s，最后再抛断言红灯</code></pre></div>
+          </article>
+        </div>
+      </section>
+    
+      <footer class="closing"><strong>好断言的唯一标准：对的必绿、坏的必红、重构不误报、证据可追溯。</strong><p>源码实现：lily/src/verify-spec.mjs · lily/references/test-verification-gate.md · lily/test/main-site-kit.test.mjs</p></footer>
+      <nav class="lesson-nav bottom"><a href="overview.html">← 上一篇：架构总览与隔离</a><span class="position">02 / 07 · 断言质量评估方法论</span><a href="../shu/workflow-tiers.html">下一篇：三档低 Token 路由 →</a></nav>
+    </main>
+  </div>
+  <script>
+  (function(){
+    const secs=[...document.querySelectorAll('.method')],links=[...document.querySelectorAll('.rail nav a')];
+    function upd(){
+      let cur=secs[0];
+      for(const s of secs) if(s.getBoundingClientRect().top<=innerHeight*0.3) cur=s;
+      links.forEach(a=>a.classList.toggle('active',cur && a.hash==='#'+cur.id));
+      const max=document.documentElement.scrollHeight-innerHeight;
+      const bar=document.querySelector('.progress');
+      if(bar) bar.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%';
+    }
+    addEventListener('scroll',upd,{passive:true});upd();
+    const p=document.getElementById('print');if(p) p.addEventListener('click',()=>window.print());
+    document.querySelectorAll('.copy-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const pre=btn.closest('.terminal').querySelector('pre');
+        if(!pre) return;
+        navigator.clipboard?.writeText(pre.innerText).then(()=>{
+          const old=btn.textContent;btn.textContent='已复制 ✓';setTimeout(()=>btn.textContent=old,1200);
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>

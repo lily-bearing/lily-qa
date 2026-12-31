@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>主站零 LLM 底座、301/404/文案几何审计与报告站 · LILY QA 自动化测试体系</title>
+  <style>:root{--ink:#112b50;--muted:#536780;--line:#dce5ee;--paper:#fff;--blue:#2463bb;--blue-soft:#eaf2ff;--orange:#ec5a36;--orange-soft:#fff3eb;--soft:#f5f8fc;--mint:#1b7a62;--mint-soft:#e8f6f0;--purple:#6d4ea1;--purple-soft:#f3effa;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;color:var(--ink);background:var(--paper);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.8;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+button,summary{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 14px;color:var(--ink)}button:hover{background:var(--soft)}
+.layout{max-width:1520px;margin:auto;display:grid;grid-template-columns:224px minmax(0,1fr);gap:54px;padding:0 42px}
+.rail{position:sticky;top:0;height:100vh;padding:34px 0 24px;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.brand{font-weight:850;font-size:29px;letter-spacing:-1px;color:var(--ink)}.brand span{color:var(--orange)}
+.rail small{color:var(--muted);font-size:12px}
+.rail nav{margin-top:24px;padding-right:18px;display:grid;gap:6px;overflow-y:auto}
+.rail nav a{display:flex;gap:11px;align-items:center;padding:9px 10px;border-radius:6px;color:var(--muted);font-size:13.5px;line-height:1.45}
+.rail nav b{font:600 11.5px var(--mono);color:#8397b1;min-width:20px}
+.rail nav a.active{color:var(--blue);background:var(--blue-soft);font-weight:700}
+.rail-foot{margin-top:auto;padding:18px 18px 0 0;font-size:12px;color:var(--muted);line-height:1.65;border-top:1px solid var(--line)}
+main{min-width:0}
+.lesson-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line);font-size:13px}
+.lesson-nav a{display:inline-flex;align-items:center;min-height:38px;padding:6px 14px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+.lesson-nav a:last-child{color:var(--blue);background:var(--soft)}.lesson-nav .position{font-size:12px;color:var(--muted)}
+.lesson-nav.bottom{margin:0 0 36px;border-top:1px solid var(--line);border-bottom:0}
+header{padding:42px 0 32px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;font-weight:700;color:var(--blue);letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(30px,3.1vw,48px);line-height:1.26;margin:14px 0 18px;letter-spacing:-1.2px}h1 em{font-style:normal;color:var(--blue)}
+.lead{font-size:18.5px;font-weight:500;margin:0 0 14px;color:var(--ink);max-width:880px}
+.intro-note{font-size:13.5px;color:var(--muted);max-width:880px;margin:0}
+.toolbar{display:flex;align-items:center;gap:14px;margin-top:20px;font-size:13px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:24px 0 6px}
+.stats div{padding:16px 12px 16px 0}.stats strong{display:block;font-size:27px;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stats div:last-child strong{color:var(--orange)}.stats span{font-size:12px;color:var(--muted)}
+.method{padding:42px 0;border-bottom:1px solid var(--line)}
+.section-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:22px}
+.number{font:750 30px/1.35 var(--mono);color:#afc7e3;min-width:44px}
+h2{font-size:27px;line-height:1.4;margin:0 0 6px}h3{margin:0;font-size:18px;line-height:1.55}
+.section-description{color:var(--muted);font-size:15.5px;line-height:1.85;margin:0;max-width:880px}
+.visual{margin:20px 0 24px;background:#f8fafd;border:1px solid #e2eaf4;border-radius:12px;padding:18px 16px 12px;overflow-x:auto}
+.visual svg{display:block;width:100%;height:auto;min-width:640px}
+.visual figcaption{font-size:12.5px;color:var(--muted);padding:10px 4px 2px;line-height:1.7}
+.card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px}
+.card{min-width:0;border:1px solid var(--line);border-radius:11px;padding:21px;background:#fff;display:flex;flex-direction:column}
+.card:last-child:nth-child(odd){grid-column:1/-1}
+.card-heading{display:flex;gap:10px;align-items:center}
+.card-index{font:600 11px/1.5 var(--mono);color:var(--blue);background:var(--blue-soft);padding:3px 8px;border-radius:4px;white-space:nowrap}
+.tone-orange .card-index{color:#a2551e;background:var(--orange-soft)}
+.tone-purple .card-index{color:var(--purple);background:var(--purple-soft)}
+.tone-mint .card-index{color:var(--mint);background:var(--mint-soft)}
+.problem{font-size:14.2px;color:var(--muted);line-height:1.85;margin:10px 0 14px}
+.meta-list{margin:0 0 14px;padding-left:18px;font-size:13.5px;color:#354e6b;line-height:1.85}
+.meta-list li{margin:4px 0}
+.terminal{margin:12px 0 0;border:1px solid #303640;border-radius:9px;background:#191c22;overflow:hidden}
+.terminal-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;background:#242831;border-bottom:1px solid #323844;color:#b4c0d0;font:11.5px var(--mono)}
+.dots{display:flex;gap:6px;align-items:center}.dots i{display:block;width:9px;height:9px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.copy-btn{background:#323846;border:1px solid #4d5668;color:#eef3f9;font-size:11.5px;padding:3px 9px;border-radius:5px}
+.copy-btn:hover{background:#434c5e}
+.terminal pre{margin:0;padding:14px 16px 16px;color:#e6ebf2;font:12.6px/1.85 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.field{color:#81d4fa}.ok{color:#6ee7b7}.warn{color:#fcd34d}.bad{color:#fca5a5}.cm{color:#8fa38f}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}
+.panel{border-radius:14px;padding:24px;border:1.5px solid #b5d0ef;background:#f2f8ff}
+.panel.warm{border-color:#fbc79f;background:#fff8f2}
+.panel h3{font-size:21px;margin:0 0 14px;color:var(--ink)}
+.panel ul{margin:0;padding-left:20px;font-size:14px;color:#334e6c;line-height:1.9}
+.panel li{margin:8px 0}
+.callout{margin:20px 0;padding:16px 20px;border-left:3.5px solid var(--mint);background:var(--mint-soft);border-radius:0 8px 8px 0;font-size:14.2px;color:#17473a;line-height:1.85}
+.callout.warn-box{border-left-color:var(--orange);background:var(--orange-soft);color:#6c2e12}
+.gov-list{display:grid;gap:18px;margin-top:14px}
+.gov-item{padding:22px 24px;border:1px solid var(--line);border-radius:10px;background:#fafcff}
+.stage-num{font:700 12px var(--mono);color:var(--blue);background:var(--blue-soft);padding:3px 8px;border-radius:5px;margin-right:10px}
+.quote{margin:12px 0 6px;padding:14px 18px;border-left:3px solid var(--blue);background:#edf4fd;border-radius:0 6px 6px 0}
+.quote::before{content:attr(data-kind);display:block;color:var(--blue);font:700 10.5px/1.6 var(--mono);letter-spacing:.7px;margin-bottom:6px}
+.quote p{margin:0;font-size:14px;color:#244364;line-height:1.85}
+details.example{border:1px solid var(--line);border-radius:10px;margin-top:18px;overflow:hidden;background:#fff}
+details.example summary{padding:15px 18px;background:#f7faff;cursor:pointer;font-weight:650;font-size:14.5px;display:flex;align-items:center;gap:10px;list-style:none}
+details.example summary::-webkit-details-marker{display:none}
+details.example summary::before{content:'+';color:var(--blue);font-size:20px;font-weight:600;line-height:1}
+details.example[open] summary::before{content:'−'}
+details.example .ex-body{padding:16px 18px 20px;border-top:1px solid var(--line);font-size:14px;color:#354e6b}
+.table-wrap{overflow-x:auto;margin:16px 0}
+table.spec{width:100%;border-collapse:collapse;font-size:13.6px;min-width:640px}
+table.spec th,table.spec td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.75}
+table.spec th{font-size:12px;color:var(--muted);background:var(--soft);font-weight:700}
+p code,li code,td code{font-family:var(--mono);font-size:.87em;background:#eef3f8;padding:2px 5px;border-radius:4px;color:#0f2942}
+.classifier{margin-top:22px;padding:22px 24px;border:1px solid #c7dcef;border-radius:12px;background:#f6faff}
+.classifier h3{margin:0 0 8px}.classifier>p{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.scenarios{display:flex;flex-wrap:wrap;gap:9px}
+.scenarios button{font-size:13px;padding:8px 13px;border-radius:7px;background:#fff}
+.scenarios button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.scenario-out{margin-top:16px;padding-top:16px;border-top:1px solid #cad8e8;display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:start}
+.tier-pill{display:inline-block;padding:6px 12px;border-radius:8px;font:700 15px var(--mono);text-align:center}
+.tier-0{background:#e2e8f0;color:#334155}.tier-s{background:var(--mint-soft);color:var(--mint)}.tier-c{background:var(--orange-soft);color:#b93815}
+.closing{padding:30px 0}.closing strong{font-size:21px;line-height:1.65}.closing p{font-size:13px;color:var(--muted);margin:10px 0 0}
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--blue);z-index:20}
+@media(max-width:1000px){.card-grid,.compare-grid{grid-template-columns:1fr}.card:last-child:nth-child(odd){grid-column:auto}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:740px){.layout{display:block;padding:0 18px}.rail{position:static;height:auto;padding:20px 0 10px;border-right:0;border-bottom:1px solid var(--line)}.rail nav{display:flex;overflow-x:auto;margin-top:10px;padding:0 0 6px}.rail nav a{white-space:nowrap}.rail-foot{display:none}.scenario-out{grid-template-columns:1fr}}
+@media print{.rail,.lesson-nav,.toolbar,.progress,.copy-btn,.classifier{display:none!important}.layout{display:block;padding:0}}</style>
+</head>
+<body id="top">
+  <div class="progress"></div>
+  <div class="layout">
+    <aside class="rail">
+      <a class="brand" href="#top">Kit<span>.</span></a>
+      <small>零 LLM 公共夹具 · 报告站风格</small>
+      <nav><a href="#guards"><b>01</b>统一路由与 AB 锁桶</a><a href="#links-seo"><b>02</b>301/404 与 SEO 审计</a><a href="#layout"><b>03</b>文案拥挤与遮挡检测</a><a href="#schema"><b>04</b>40w SKU 维度 NEW diff</a><a href="#report"><b>05</b>报告站风格与低 Token 分诊</a><a href="#hud-pitfalls"><b>06</b>录屏 HUD 与实战避坑清单</a></nav>
+      <div class="rail-foot">LILY QA 之器 · 07 / 07</div>
+    </aside>
+    <main>
+      <nav class="lesson-nav"><a href="cli-and-suites.html">← 上一篇：CLI 与统一用例库</a><span class="position">07 / 07 · 主站公共底座与报告</span><a href="../fa/overview.html">回到第一篇：隔离与通用性 →</a></nav>
+      <header>
+        <div class="eyebrow">MAIN-SITE DETERMINISTIC KIT & ZERO-LLM REPORT BUILDER</div>
+        <h1>器：主站确定性底座<br><em>0 污染巡检，全维精准抓错</em></h1>
+        <p class="lead">把主站最痛的 6 大类线上事故——埋点污染、AB 锁桶失真、301→404 死链、文案拥挤/浮层遮挡、假 200 坏图、40w SKU 脏维度键——全部封装成开箱即用的纯函数与 Playwright 夹具。</p>
+        
+        
+        <div class="toolbar"><button id="print" type="button">打印 / 保存 PDF</button><a href="#guards">开始阅读正文 ↓</a></div>
+      </header>
+      
+      <section class="method" id="guards">
+        <div class="section-head"><span class="number">01</span><div><h2>统一路由分发器（GA4 <code>204</code> 优先）+ 15 位 <code>lily.</code> AB 锁桶</h2><p class="section-description">解决三大真实工程坑：① Playwright 多 <code>page.route</code> LIFO 顺序导致只读守卫误杀 GA4 <code>POST</code>；② <code>Visitor.php</code> 严格校验 15 位时间戳；③ <code>AbEvaluator.php</code> 对 <code>Headless</code> UA 强制走对照组。</p></div></div>
+        <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>完整可直接运行的 Playwright 主站巡检片段（零 LLM）</span><button type="button" class="copy-btn">复制</button></div><pre><code>import { test, expect } from '@playwright/test';
+import { attachMainSiteGuards, createAbProfile, assertTrackingEvents } from '../../../shared/main-site/playwright-fixtures.mjs';
+
+<span class="cm">// 支持 4 种预设：patrol (...000) / variantA (...001) / variantB (...002) / crawler (Googlebot 反向验证)</span>
+const ab = createAbProfile({ bucket: 'variantA' }); <span class="cm">// 自动校验 15位 lily.179326691100001 + 非 Headless UA</span>
+test.use({ userAgent: ab.userAgent });
+
+test('主站详情页 AB 锁桶 + 零埋点污染 + 零非法写请求', async ({ page }) =&gt; {
+  const baseUrl = 'https://www.lily-bearing.com/';
+  <span class="ok">// 单一统一路由固定顺序：① 埋点信标(含 OPTIONS)→204+CORS；② 非白名单 POST/DELETE→abort 告警；③ 其余放行</span>
+  const guard = await attachMainSiteGuards(page, { env: 'prod', abProfile: ab, baseUrl });
+
+  const res = await page.goto(baseUrl + 'products/6205-2rs?gclid=qa_test_123', { waitUntil: 'domcontentloaded' });
+  expect(res?.status()).toBe(200);
+  expect(guard.cookieInjected).toBe(true);
+  expect(guard.blockedWrites).toEqual([]);
+  expect(guard.pageErrors).toEqual([]);
+
+  <span class="ok">// 校验 GA4 必报事件、1.5s 防重报、以及 gclid 广告参数完整留存</span>
+  const track = assertTrackingEvents(guard.trackingHits, {
+    requiredEvents: ['page_view'],
+    dedupeWindowMs: 1500,
+    requireQueryParams: ['gclid'],
+  });
+  expect(track.ok, JSON.stringify(track.issues)).toBe(true);
+});</code></pre></div>
+      </section>
+
+      <section class="method tone-orange" id="links-seo">
+        <div class="section-head"><span class="number">02</span><div><h2>301 / 404 重定向链、4 类 404 归因与 SEO/CWV 审计</h2><p class="section-description">对应历史未闭环最多的 404/301 领域（40 条飞书 BUG + 66 次 PHP 修复），全链路确定性校验。</p></div></div>
+        <div class="card-grid">
+          <article class="card">
+            <div class="card-heading"><span class="card-index">REDIRECT</span><h3><code>auditRedirectChain(hops, opts)</code></h3></div>
+            <ul class="meta-list">
+              <li><code>REDIRECT_301_TO_404</code>（P0）：拦截指向失效目标页的 301</li>
+              <li><code>REDIRECT_LOOP</code>（P0）：检出循环跳转与超 2 跳多跳链</li>
+              <li><code>TEMP_302_INSTEAD_OF_301</code>（P1）：删除/改链误用 302</li>
+              <li><code>UNRESOLVED_REDIRECT</code> / <code>FINAL_STATUS_4XX/5XX</code>（P0）：未收敛到 2xx</li>
+              <li><code>REDIRECT_DROPPED_QUERY_PARAM</code>（P1）：丢 <code>gclid / utm_source</code></li>
+              <li><code>REDIRECT_LOST_LOCALE_PREFIX</code> / <code>DUPLICATE_LOCALE_PREFIX</code>（P0）：丢语种或双 <code>/zh-cn</code></li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="card-heading"><span class="card-index">SEO &amp; 404</span><h3><code>auditSeoHtml()</code> &amp; <code>auditCwvAndMedia()</code></h3></div>
+            <ul class="meta-list">
+              <li><strong>4 类 404 自动分桶</strong>：正文死链（P0）、语种错配 404（P0）、下架未重定向（P1）、推荐位死链（P1）</li>
+              <li><strong>SEO 红线</strong>：<code>prod</code> 禁 <code>noindex</code>、<code>preview</code> 必带 <code>noindex</code>、单可见 <code>&lt;h1&gt;</code>、<code>canonical</code> 仅验 hostname 防误杀路径、HTML ≤ 200KB、拦截 &gt;32KB Base64 内联大图与未解析 <code>{$var}</code></li>
+              <li><strong>媒体与 CWV</strong>：3 次采样中位数 LCP/TTFB/CLS、首屏主图误加 <code>loading="lazy"</code>、假 200 坏图（<code>naturalWidth===0</code>）、&gt;500KB 超大图</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="method tone-purple" id="layout">
+        <div class="section-head"><span class="number">03</span><div><h2>文案是否拥挤 / 重叠 / 压扁 / 浮层遮挡检测（<code>auditLayoutGeometry</code>）</h2><p class="section-description">零大模型、纯几何毫秒级检测，专门拦截 1250px 页头撕裂、320px 窄屏溢断、后台表格压成单字竖排、LiveChat 浮层遮挡按钮等视觉事故。</p></div></div>
+        <div class="table-wrap"><table class="spec">
+          <thead><tr><th>错误码</th><th>严重度</th><th>几何判定条件</th><th>拦截的历史真实事故</th></tr></thead>
+          <tbody>
+            <tr><td><code>TEXT_OVERLAP</code></td><td>P1</td><td>非父子可见元素边界盒交集 &gt; 4px</td><td>1250px 页头撕裂、导航卡片重叠、博客页脚换行压在一起</td></tr>
+            <tr><td><code>TEXT_CROWDING_CRUSHED</code></td><td>P1</td><td>文本 ≥ 6 字、宽 &lt; max(44, 2.6×字号) 且高 &gt; 4.2×字号</td><td>运营后台宽表缺 <code>scroll.x</code> 被挤成单字竖排</td></tr>
+            <tr><td><code>TEXT_OVERFLOW_CLIPPED</code></td><td>P1</td><td>容器 <code>scrollWidth &gt; clientWidth + 2</code></td><td>iPad Air/Pro 图纸与按钮文字超框被裁切</td></tr>
+            <tr><td><code>VIEWPORT_HORIZONTAL_OVERFLOW</code></td><td>P1</td><td><code>box.x + box.width &gt; viewportWidth + 2</code></td><td>320px 超小屏移动端搜索页 flex 横向溢断</td></tr>
+            <tr><td><code>FLOATING_OVERLAY_OCCLUSION</code></td><td>P0/P1</td><td><code>fixed/sticky</code> 浮层与非自身子元素的按钮/关键文案相交（自动跳过父子包含不误报）</td><td>LiveChat 遮挡移动询价抽屉按钮、吸顶栏遮挡顶部面包屑</td></tr>
+          </tbody>
+        </table></div>
+        <details class="example">
+          <summary><span>展开查看 Playwright 页面几何快照采集 + <code>auditLayoutGeometry</code> 实战代码</span></summary>
+          <div class="ex-body">
+            <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>在 1440 / 1250 / 1249 / 768 / 390 / 320 多断点检测文案拥挤与遮挡</span><button type="button" class="copy-btn">复制</button></div><pre><code>import { auditLayoutGeometry } from '../../../shared/main-site/playwright-fixtures.mjs';
+
+for (const vp of [{ width: 1250, height: 800 }, { width: 1249, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 640 }]) {
+  await page.setViewportSize(vp);
+  const snap = await page.evaluate(() =&gt; {
+    const pick = (sel, flags) =&gt; [...document.querySelectorAll(sel)].map((el, i) =&gt; {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return {
+        id: el.id || sel + '_' + i, label: (el.innerText || sel).trim().slice(0, 32),
+        x: r.x, y: r.y, width: r.width, height: r.height,
+        scrollWidth: el.scrollWidth, clientWidth: el.clientWidth,
+        fontSize: parseFloat(cs.fontSize) || 14, textLength: (el.innerText || '').trim().length, ...flags
+      };
+    }).filter(b =&gt; b.width &gt; 0 &amp;&amp; b.height &gt; 0);
+    return {
+      boxes: [...pick('header a, nav a, footer a, td, h1, button', { interactive: true })],
+      fixedOverlays: [...document.querySelectorAll('*')].filter(el =&gt; ['fixed','sticky'].includes(getComputedStyle(el).position))
+        .map((el, i) =&gt; { const r = el.getBoundingClientRect(); return { id: el.id || 'ov_'+i, label: el.className || 'overlay', x: r.x, y: r.y, width: r.width, height: r.height }; })
+    };
+  });
+  const res = auditLayoutGeometry({ viewportWidth: vp.width, ...snap });
+  expect(res.ok, JSON.stringify(res.issues)).toBe(true);
+}</code></pre></div>
+          </div>
+        </details>
+      </section>
+
+      <section class="method tone-mint" id="schema">
+        <div class="section-head"><span class="number">04</span><div><h2>40w SKU 维度特征池聚类与 <code>NEW</code> 新模板自动发现</h2><p class="section-description">不用逐个打开 44 万个详情页，按维度键哈希（<code>schema_hash</code>）聚类抽检 + 每日对比基线自动揪出新增产品线与 6 类异常数据。</p></div></div>
+        <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>schema-diff.mjs 覆盖的 6 类异常形态 + NEW 基线对比</span><button type="button" class="copy-btn">复制</button></div><pre><code><span class="field">6 类异常形态：</span>
+  1. dim_orphan_key    — 纯数字脏键（如真实发现的 "0029176086533"）
+  2. dim_empty         — SKU 维度数组/对象完全为空
+  3. dim_partial       — 缺失所属分类预期必填维度或值为空
+  4. dim_type_mix      — 出现 "NaN" / "undefined" / "null" 脏字面量
+  5. dim_unit_special  — 单值内公英制混杂 (如 "25mm / 1 inch")
+  6. dim_extreme       — 负数或 &gt; 1,000,000 极值异常
+
+<span class="ok">diffCategorySchemas(currentCategories, baselineMap) →</span>
+  • 命中已有 schema_hash 且 0 异常 → PASS
+  • 相对历史基线出现未见过的新 schema_hash → 自动标 NEW（提醒补专属筛选用例）
+  • 存在任一异常 SKU → FAIL 并附精确 SKU 与字段证据</code></pre></div>
+      </section>
+
+      <section class="method" id="report">
+        <div class="section-head"><span class="number">05</span><div><h2><code>reports.lily-bearing.com</code> 风格零 LLM 报告与低 Token 分诊</h2><p class="section-description">视觉 Token 与公司报告站保持一致（<code>#0f2942</code> 深蓝导航、<code>#f4f7fb</code> 底色、P0 红 / P1 橙 / PASS 绿），同时服务“人类一眼看清”和“本地 AI 低 Token 读取”。</p></div></div>
+        <div class="terminal"><div class="terminal-bar"><span class="dots"><i></i><i></i><i></i></span><span>生成报告站目录（含指纹去重、#qa-report-data JSON、脑图联动与 triage-summary.json）</span><button type="button" class="copy-btn">复制</button></div><pre><code>node ~/.lily-qa/runtime/bin/lily-qa.mjs report \
+  --input artifacts/playwright-results.json \
+  --dimensions artifacts/dim-audit.json \
+  --mindmap qa-mindmap.json \
+  --out ./qa-report-out \
+  --app main-site --env prod --branch main --commit a3f91c2
+
+<span class="ok">产出清单：</span>
+  1. qa-report-out/index.html           — 报告站原生风格单页，每张故障卡内置「🧭 复现步骤与操作轨迹（含点击文案/链接/HTTP 状态）」、「复制 Meegle Bug 文案（自动带复现步骤与 R2 录屏）」、#qa-report-data 与 #qa-ai-packet 静态 JSON
+  2. qa-report-out/triage-summary.json  — Top 20 去重指纹卡片（含结构化 reproSteps、sampleUrls、remoteVideos 与堆栈截断 ≤400 字），供人机与 /lily-qa-triage 秒级排查
+  3. qa-report-out/mindmap.html / .svg / .png — 报告页顶部一键直达交互式用例覆盖脑图</code></pre></div>
+      </section>
+    
+      <section class="method tone-orange" id="hud-pitfalls">
+        <div class="section-head"><span class="number">06</span><div><h2>录屏可视化 HUD（<code>qa-visual-hud.mjs</code>）与线上实战避坑清单</h2><p class="section-description">沉淀自 <code>www.lily-bearing.com</code> 67 条线上只读全量巡检与 707 条多语种链接实跑的真实踩坑经验，已全部固化进框架脚手架与守卫代码。</p></div></div>
+        <div class="table-wrap"><table class="spec">
+          <thead><tr><th>实战踩坑现象</th><th>根因分析</th><th>框架永久固化方案</th></tr></thead>
+          <tbody>
+            <tr><td><strong>无头录屏看不到当前 URL 与点击落点</strong></td><td>Headless Chromium 仅录制视口不含地址栏；瞬时点击（&lt;50ms）不到视频 1 帧时长；后台扫链占去 25 秒空白画面</td><td><code>qa-visual-hud.mjs</code> 底部叠加模拟地址栏 + HTTP 状态码；404 扫链与录屏解耦，命中后开独立 5 秒精华录屏直奔红框点击 → 404 落地页；布局溢出自动滚到罪魁 DOM 画红框标出</td></tr>
+            <tr><td><strong>HubSpot 表单脚本被埋点拦截误伤</strong></td><td>将 <code>hsforms.net</code> 与 <code>hs-analytics.net</code> 一并返 204，导致询价页卡在 <code>Loading form…</code> 且目录页报 <code>hbspt is not defined</code></td><td><code>tracking.mjs</code> 仅拦截 <code>hs-analytics/hs-banner</code> 等埋点，放行 <code>hsforms.net</code> 只读 <code>GET</code> 渲染，所有 <code>POST</code> 提交仍由只读盾硬阻断</td></tr>
+            <tr><td><strong>全量失败统一标 P0 导致告警疲劳 &amp; 串行上传慢</strong></td><td><code>code_bug</code> 默认全归 P0，单张坏图/横向溢出与 404 死链混为一谈；63 路视频串行转码上传耗时 ~3 分钟</td><td><code>fingerprint.mjs</code> 精准分流（404/5xx/模板泄露=P0，布局溢出/裂图=P1，脆用例=P2）；<code>report/index.mjs</code> 升级为 4 路并发池转码上传</td></tr>
+            <tr><td><strong>不滚屏漏检底部坏图与吸顶遮挡</strong></td><td>大量 <code>loading="lazy"</code> 图片与底部脚本（如 SKF 目录页）仅在进入视口后触发；<code>behavior:'smooth'</code> 易被下步打断</td><td><code>auditPageWithScroll()</code> 与 <code>smoothScrollForVideo()</code> 通过 <code>document.scrollingElement</code> 步进滚屏 <code>0%→35%→70%→100%</code>，触发懒图与全页布局审计</td></tr>
+            <tr><td><strong>ThinkPHP 正常页被 <code>HEAD</code> 误报 404</strong></td><td>ThinkPHP <code>Route::get(...)</code> 对 HTTP <code>HEAD</code> 返回 404 而非 405</td><td>404 链接巡检严禁使用 <code>HEAD</code>，统一携带 <code>__trackId=lily.*</code> + <code>lily_internal=1</code> 直接发低并发 <code>GET</code>（并发 ≤3）</td></tr>
+            <tr><td><strong>大批量链接扫描触发 429 牵连搜索</strong></td><td>5 语种 707 条链接高并发扫完瞬间触发 Cloudflare/Nginx <code>Too many requests</code></td><td>链接扫描并发 ≤3；搜索套件封装 <code>waitForSearchReady</code> 自动检测并点击 <code>Retry</code> 按钮由 <code>expect.poll</code> 收敛</td></tr>
+            <tr><td><strong>Cloudflare 遥测 POST 触发只读盾误报</strong></td><td>Cloudflare 被动风控发送 <code>POST /cdn-cgi/challenge-platform/</code> 被只读盾拦成 <code>blockedWrites</code></td><td><code>guard.mjs</code> 内置 <code>INFRA_SAFE_POST_PATTERNS</code> 默认放行，业务写接口（如 <code>/Pemail/*</code>）继续严格阻断</td></tr>
+            <tr><td><strong>隐藏下拉菜单 / 滚动容器误报布局重叠</strong></td><td>祖先 <code>opacity:0</code> 悬停菜单或滚出 <code>overflow-y:auto</code> 容器外的按钮参与了几何碰撞</td><td><code>responsive-audit.mjs</code> 递归校验祖先可见性、滚动裁切框并自动跳过 <code>[data-lily-qa-hud]</code> 覆层</td></tr>
+            <tr><td><strong>XSS 断言误报 &amp; 第三方表单降级异常</strong></td><td><code>script.textContent.includes()</code> 误匹配已安全 URL 编码的 <code>lasturl</code>；拦截 HubSpot 暴露未做 <code>if (window.hbspt)</code> 判空</td><td>XSS 断言改验零 <code>dialog</code> + 独立未转义执行脚本节点；未判空的 <code>hbspt is not defined</code> 作为真实容错缺陷上报</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+    
+      <footer class="closing"><strong>零大模型跑巡检稳如磐石，结构化现场留给本地 AI 秒级破案。</strong><p>源码入口：lily/src/main-site/*.mjs · lily/src/qa-visual-hud.mjs · lily/src/responsive-audit.mjs · lily/src/report/*.mjs</p></footer>
+      <nav class="lesson-nav bottom"><a href="cli-and-suites.html">← 上一篇：CLI 与统一用例库</a><span class="position">07 / 07 · 主站公共底座与报告</span><a href="../fa/overview.html">回到第一篇：隔离与通用性 →</a></nav>
+    </main>
+  </div>
+  <script>
+  (function(){
+    const secs=[...document.querySelectorAll('.method')],links=[...document.querySelectorAll('.rail nav a')];
+    function upd(){
+      let cur=secs[0];
+      for(const s of secs) if(s.getBoundingClientRect().top<=innerHeight*0.3) cur=s;
+      links.forEach(a=>a.classList.toggle('active',cur && a.hash==='#'+cur.id));
+      const max=document.documentElement.scrollHeight-innerHeight;
+      const bar=document.querySelector('.progress');
+      if(bar) bar.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%';
+    }
+    addEventListener('scroll',upd,{passive:true});upd();
+    const p=document.getElementById('print');if(p) p.addEventListener('click',()=>window.print());
+    document.querySelectorAll('.copy-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const pre=btn.closest('.terminal').querySelector('pre');
+        if(!pre) return;
+        navigator.clipboard?.writeText(pre.innerText).then(()=>{
+          const old=btn.textContent;btn.textContent='已复制 ✓';setTimeout(()=>btn.textContent=old,1200);
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
