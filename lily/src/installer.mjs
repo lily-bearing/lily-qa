@@ -193,13 +193,13 @@ export async function writeProjectConfig(projectDir, options = {}) {
       existing.environments ||
       (profile === 'main-site'
         ? {
-            dev: 'http://127.0.0.1:8080',
-            pre: 'https://pre.lily-bearing.com',
+            test: 'http://127.0.0.1:8080',
+            staging: 'https://staging.lily-bearing.com',
             prod: 'https://www.lily-bearing.com',
           }
         : {
-            dev: 'http://127.0.0.1:8080',
-            pre: `https://pre-${app}.lily-bearing.com`,
+            test: 'http://127.0.0.1:8080',
+            staging: `https://staging-${app}.lily-bearing.com`,
           }),
     readonlyEnvs: existing.readonlyEnvs || [...APP_PROFILES[profile].defaultReadonlyEnvs],
     denySpecGlobs: Array.from(new Set([...DEFAULT_DENY_SPEC_GLOBS, ...(existing.denySpecGlobs || [])])),

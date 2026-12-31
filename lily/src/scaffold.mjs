@@ -339,13 +339,13 @@ export async function scaffoldSuite({
     environments:
       profile === 'main-site'
         ? {
-            dev: 'http://127.0.0.1:8080',
-            pre: 'https://pre.lily-bearing.com',
+            test: 'http://127.0.0.1:8080',
+            staging: 'https://staging.lily-bearing.com',
             prod: 'https://www.lily-bearing.com',
           }
         : {
-            dev: 'http://127.0.0.1:8080',
-            pre: appStr.includes('.') ? `https://pre-${appStr}` : `https://pre-${appStr}.lily-bearing.com`,
+            test: 'http://127.0.0.1:8080',
+            staging: appStr.includes('.') ? `https://staging-${appStr}` : `https://staging-${appStr}.lily-bearing.com`,
             ...(appStr.includes('.') ? { prod: `https://${appStr}` } : {}),
           },
   };
