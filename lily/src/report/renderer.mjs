@@ -285,7 +285,7 @@ function renderVideoElement(v) {
   const sources = [];
   if (remoteSrc) sources.push(`<source src="${escapeXml(remoteSrc)}" type="${escapeXml(v.contentType || 'video/mp4')}">`);
   if (localSrc) sources.push(`<source src="${escapeXml(localSrc)}" type="${escapeXml(v.contentType || 'video/mp4')}">`);
-  return `<video controls preload="metadata">${sources.join('')}</video>`;
+  return `<video controls playsinline preload="metadata">${sources.join('')}</video>`;
 }
 
 function formatDuration(ms) {
@@ -561,16 +561,24 @@ export function renderReportHtml(reportData) {
         ${
           validVideos.length > 0
             ? `<div class="fp-media-grid">${validVideos
-                .map(
-                  (v, vIdx) =>
-                    `<div class="video-frame">
+                .map((v, vIdx) => {
+                  const vRemote = safeExternalUrl(v.remoteUrl);
+                  const vLocal = safeRelativeMediaPath(v.relPath);
+                  const vOpenUrl = vRemote || vLocal || '';
+                  const vLabel = `🎬 故障复现录屏${validVideos.length > 1 ? ` #${vIdx + 1}` : ''}`;
+                  const vTitle = `${displayTitle}${validVideos.length > 1 ? ` #${vIdx + 1}` : ''}`;
+                  return `<div class="video-frame" data-video-title="${escapeXml(vTitle)}"${vOpenUrl ? ` data-video-url="${escapeXml(vOpenUrl)}"` : ''}>
                       <div class="video-bar">
-                        <span class="video-name">🎬 故障复现录屏${validVideos.length > 1 ? ` #${vIdx + 1}` : ''}</span>
-                        ${safeExternalUrl(v.remoteUrl) ? `<span class="r2-pill">R2 已托管</span>` : `<span class="local-pill">本地附件</span>`}
+                        <span class="video-name">${vLabel}</span>
+                        <div class="video-bar-right">
+                          ${vRemote ? `<span class="r2-pill">R2 已托管</span>` : `<span class="local-pill">本地附件</span>`}
+                          <button type="button" class="video-zoom-btn" data-open-lightbox title="满窗放大播放（兼容报告站 iframe）">⛶ 放大全屏</button>
+                          ${vOpenUrl ? `<a class="video-popout-link" href="${escapeXml(vOpenUrl)}" target="_blank" rel="noopener noreferrer" title="在新标签页打开，支持系统原生全屏">↗ 新窗口全屏</a>` : ''}
+                        </div>
                       </div>
                       ${renderVideoElement(v)}
-                    </div>`,
-                )
+                    </div>`;
+                })
                 .join('')}</div>`
             : ''
         }
@@ -1015,12 +1023,67 @@ export function renderReportHtml(reportData) {
     .video-frame { border:1px solid var(--hairline); border-radius:8px; overflow:hidden; background:#0b1220; }
     .video-bar {
       display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px;
-      background:#111827; color:#e5e7eb; font-size:11.5px;
+      background:#111827; color:#e5e7eb; font-size:11.5px; flex-wrap:wrap;
     }
     .video-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--mono); }
+    .video-bar-right { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; }
+    .video-zoom-btn, .video-popout-link {
+      display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:5px;
+      font-size:11px; font-weight:600; text-decoration:none; cursor:pointer; font-family:inherit;
+      border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.1); color:#f8fafc;
+      transition:background 0.15s, border-color 0.15s;
+    }
+    .video-zoom-btn:hover, .video-popout-link:hover { background:rgba(255,255,255,0.22); border-color:rgba(255,255,255,0.4); }
+    .video-popout-link { color:#93c5fd; border-color:rgba(147,197,253,0.3); }
     .r2-pill { background:rgba(16,185,129,0.2); color:#6ee7b7; padding:1px 6px; border-radius:999px; font-size:10.5px; font-weight:600; flex-shrink:0; }
     .local-pill { background:rgba(148,163,184,0.2); color:#cbd5e1; padding:1px 6px; border-radius:999px; font-size:10.5px; flex-shrink:0; }
-    .video-frame video, .rec-card video { display:block; width:100%; max-height:380px; background:#000; }
+    .video-frame video, .rec-card video { display:block; width:100%; max-height:380px; background:#000; cursor:zoom-in; }
+
+    /* In-report Theater Fullscreen Lightbox (works inside restricted iframes like reports.lily-bearing.com) */
+    .video-lightbox {
+      position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center;
+      background:rgba(6, 10, 18, 0.94); backdrop-filter:blur(6px); padding:16px;
+    }
+    .video-lightbox[hidden] { display:none; }
+    .vlb-shell {
+      width:100%; height:100%; max-width:1680px; display:flex; flex-direction:column; gap:10px; min-height:0;
+    }
+    .vlb-head {
+      display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+      padding:8px 12px; border-radius:8px; background:rgba(15, 23, 42, 0.9); border:1px solid rgba(148, 163, 184, 0.2);
+      color:#f8fafc; flex-shrink:0;
+    }
+    .vlb-title {
+      font-size:13.5px; font-weight:600; color:#f8fafc; min-width:0; flex:1;
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    }
+    .vlb-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0; }
+    .vlb-speed { display:inline-flex; gap:2px; padding:2px; border-radius:6px; background:rgba(255,255,255,0.08); }
+    .vlb-chip {
+      border:none; background:transparent; color:#cbd5e1; font-size:11.5px; font-weight:600;
+      padding:3px 7px; border-radius:4px; cursor:pointer; font-family:var(--mono);
+    }
+    .vlb-chip.active { background:#2563eb; color:#fff; }
+    .vlb-btn {
+      display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 11px; border-radius:6px;
+      font-size:12px; font-weight:600; cursor:pointer; text-decoration:none; font-family:inherit;
+      border:1px solid rgba(255,255,255,0.22); background:rgba(255,255,255,0.1); color:#f8fafc;
+    }
+    .vlb-btn:hover { background:rgba(255,255,255,0.2); }
+    .vlb-btn.primary { background:#047857; border-color:#10b981; color:#fff; }
+    .vlb-btn.primary:hover { background:#065f46; }
+    .vlb-btn.close { background:rgba(220,38,38,0.2); border-color:rgba(248,113,113,0.45); color:#fecaca; }
+    .vlb-btn.close:hover { background:rgba(220,38,38,0.38); color:#fff; }
+    .vlb-stage {
+      flex:1; min-height:0; display:flex; align-items:center; justify-content:center;
+      background:#000; border-radius:8px; overflow:hidden; border:1px solid rgba(148,163,184,0.18);
+    }
+    .vlb-stage video { width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain; background:#000; }
+    .vlb-hint {
+      font-size:11.5px; color:#94a3b8; text-align:center; flex-shrink:0;
+      padding:2px 8px; border-radius:5px; transition:color 0.15s, background 0.15s;
+    }
+    .vlb-hint.warn { color:#fde68a; background:rgba(180,83,9,0.25); padding:5px 10px; }
 
     .fp-stack { font-size:12px; color:var(--ink-muted); }
     .fp-stack summary { cursor:pointer; font-weight:500; color:var(--ink-2); }
@@ -1275,18 +1338,21 @@ export function renderReportHtml(reportData) {
             if (!rRemote && !rLocal) return '';
             const recNorm = r.status === 'passed' ? 'passed' : r.status === 'skipped' ? 'skipped' : 'failed';
             const recLabel = STATUS_LABELS[recNorm] || r.status;
-            return `<div class="rec-card">
+            const recTitle = formatHumanTitle(r.title) || r.title;
+            const recOpenUrl = rRemote || rLocal || '';
+            return `<div class="rec-card" data-video-title="${escapeXml(recTitle)}"${recOpenUrl ? ` data-video-url="${escapeXml(recOpenUrl)}"` : ''}>
           <div class="rec-head">
-            <div class="rec-title">${escapeXml(formatHumanTitle(r.title) || r.title)}</div>
+            <div class="rec-title">${escapeXml(recTitle)}</div>
             <span class="pill pill-${recNorm === 'passed' ? 'pass' : 'fail'}">${escapeXml(recLabel)}</span>
           </div>
           ${renderVideoElement(r)}
           <div class="rec-foot">
             <div class="rec-actions">
+              <button type="button" class="btn primary" data-open-lightbox>⛶ 放大全屏</button>
               ${rLocal ? `<a class="btn ghost" href="${escapeXml(rLocal)}" download>⬇️ 下载</a>` : ''}
               ${
                 rRemote
-                  ? `<a class="btn accent" href="${escapeXml(rRemote)}" target="_blank" rel="noopener noreferrer">🎬 R2 播放</a>
+                  ? `<a class="btn accent" href="${escapeXml(rRemote)}" target="_blank" rel="noopener noreferrer">↗ 新窗口全屏</a>
                      <button type="button" class="btn ghost" data-copy-text="${escapeXml(rRemote)}">🔗 复制链接</button>`
                   : ''
               }
@@ -1320,6 +1386,29 @@ export function renderReportHtml(reportData) {
       </details>
     </section>
   </main>
+
+  <div class="video-lightbox" id="qa-video-lightbox" role="dialog" aria-modal="true" aria-label="录屏放大预览" hidden>
+    <div class="vlb-shell">
+      <div class="vlb-head">
+        <div class="vlb-title" id="vlb-title">录屏回放</div>
+        <div class="vlb-controls">
+          <div class="vlb-speed" id="vlb-speed" aria-label="播放倍速">
+            <button type="button" class="vlb-chip" data-rate="0.5">0.5x</button>
+            <button type="button" class="vlb-chip active" data-rate="1">1x</button>
+            <button type="button" class="vlb-chip" data-rate="1.5">1.5x</button>
+            <button type="button" class="vlb-chip" data-rate="2">2x</button>
+          </div>
+          <button type="button" class="vlb-btn" id="vlb-native-fs" title="尝试系统原生全屏（受 iframe 限制时请点右侧新窗口全屏）">⛶ 系统全屏</button>
+          <a class="vlb-btn primary" id="vlb-popout" href="#" target="_blank" rel="noopener noreferrer">↗ 新窗口真全屏</a>
+          <button type="button" class="vlb-btn close" id="vlb-close" aria-label="关闭">✕ 关闭 (Esc)</button>
+        </div>
+      </div>
+      <div class="vlb-stage" id="vlb-stage">
+        <video id="vlb-video" controls playsinline preload="metadata"></video>
+      </div>
+      <div class="vlb-hint" id="vlb-hint">提示：按 Esc 或点击空白区关闭；若报告站 iframe 禁用了系统原生全屏，点右上角「↗ 新窗口真全屏」即可全显示器播放。</div>
+    </div>
+  </div>
 
   <script type="application/json" id="qa-report-data">${jsonPayload}</script>
   <script type="application/json" id="qa-ai-packet">${aiPacketJson}</script>
@@ -1380,6 +1469,160 @@ export function renderReportHtml(reportData) {
         if (e.target.closest('#btn-copy-raw-json')) {
           copyStr(getRawText(), e.target.closest('button'));
           return;
+        }
+        const zoomBtn = e.target.closest('[data-open-lightbox]');
+        if (zoomBtn) {
+          const box = zoomBtn.closest('.video-frame, .rec-card');
+          if (box) openVideoLightbox(box);
+          return;
+        }
+      });
+
+      // Built-in Theater Fullscreen Lightbox (works inside sandboxed iframes without allowfullscreen)
+      var lightbox = document.getElementById('qa-video-lightbox');
+      var vlbVideo = document.getElementById('vlb-video');
+      var vlbTitle = document.getElementById('vlb-title');
+      var vlbPopout = document.getElementById('vlb-popout');
+      var vlbHint = document.getElementById('vlb-hint');
+      var vlbClose = document.getElementById('vlb-close');
+      var vlbNativeFs = document.getElementById('vlb-native-fs');
+      var vlbSpeed = document.getElementById('vlb-speed');
+      var vlbStage = document.getElementById('vlb-stage');
+      var activeInlineVideo = null;
+      var defaultHintText = vlbHint ? vlbHint.textContent : '';
+
+      function resolveVideoSrc(box, inlineVid) {
+        var attrUrl = box ? box.getAttribute('data-video-url') || '' : '';
+        var src = '';
+        if (inlineVid) {
+          src = inlineVid.currentSrc || '';
+          if (!src) {
+            var sEl = inlineVid.querySelector('source[src]');
+            if (sEl) src = sEl.getAttribute('src') || '';
+          }
+        }
+        return src || attrUrl;
+      }
+
+      function setLightboxRate(rate) {
+        if (!vlbVideo) return;
+        vlbVideo.playbackRate = rate;
+        if (vlbSpeed) {
+          vlbSpeed.querySelectorAll('[data-rate]').forEach(function (b) {
+            b.classList.toggle('active', Number(b.getAttribute('data-rate')) === rate);
+          });
+        }
+      }
+
+      function openVideoLightbox(box) {
+        if (!lightbox || !vlbVideo) return;
+        var inlineVid = box.querySelector('video');
+        var src = resolveVideoSrc(box, inlineVid);
+        if (!src) return;
+        var title = box.getAttribute('data-video-title') || '录屏回放';
+        var popoutUrl = box.getAttribute('data-video-url') || src;
+        var startAt = inlineVid && Number.isFinite(inlineVid.currentTime) ? inlineVid.currentTime : 0;
+        var wasPlaying = inlineVid ? !inlineVid.paused : false;
+        if (inlineVid) {
+          try { inlineVid.pause(); } catch (_) {}
+        }
+        activeInlineVideo = inlineVid || null;
+        if (vlbTitle) vlbTitle.textContent = title;
+        if (vlbPopout) {
+          vlbPopout.setAttribute('href', popoutUrl);
+          vlbPopout.style.display = popoutUrl ? '' : 'none';
+        }
+        if (vlbHint) {
+          vlbHint.textContent = defaultHintText;
+          vlbHint.classList.remove('warn');
+        }
+        lightbox.hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (vlbVideo.getAttribute('src') !== src) {
+          vlbVideo.setAttribute('src', src);
+          vlbVideo.load();
+        }
+        setLightboxRate(1);
+        var seekAndPlay = function () {
+          try {
+            if (startAt > 0 && Number.isFinite(vlbVideo.duration) && startAt < vlbVideo.duration) {
+              vlbVideo.currentTime = startAt;
+            }
+          } catch (_) {}
+          if (wasPlaying || startAt === 0) {
+            var p = vlbVideo.play();
+            if (p && typeof p.catch === 'function') p.catch(function () {});
+          }
+        };
+        if (vlbVideo.readyState >= 1) {
+          seekAndPlay();
+        } else {
+          vlbVideo.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+        }
+      }
+
+      function closeVideoLightbox() {
+        if (!lightbox || lightbox.hidden) return;
+        var t = vlbVideo && Number.isFinite(vlbVideo.currentTime) ? vlbVideo.currentTime : 0;
+        if (vlbVideo) {
+          try { vlbVideo.pause(); } catch (_) {}
+        }
+        if (document.fullscreenElement && document.exitFullscreen) {
+          try { document.exitFullscreen().catch(function () {}); } catch (_) {}
+        }
+        if (activeInlineVideo && t > 0) {
+          try { activeInlineVideo.currentTime = t; } catch (_) {}
+        }
+        activeInlineVideo = null;
+        lightbox.hidden = true;
+        document.body.style.overflow = '';
+      }
+
+      document.addEventListener('dblclick', function (e) {
+        var vid = e.target.closest('.video-frame video, .rec-card video');
+        if (!vid) return;
+        var box = vid.closest('.video-frame, .rec-card');
+        if (box) openVideoLightbox(box);
+      });
+
+      if (vlbClose) vlbClose.addEventListener('click', closeVideoLightbox);
+      if (lightbox) {
+        lightbox.addEventListener('click', function (e) {
+          if (e.target === lightbox || e.target === vlbStage) closeVideoLightbox();
+        });
+      }
+      if (vlbSpeed) {
+        vlbSpeed.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-rate]');
+          if (!b) return;
+          setLightboxRate(Number(b.getAttribute('data-rate')) || 1);
+        });
+      }
+      if (vlbNativeFs) {
+        vlbNativeFs.addEventListener('click', function () {
+          var notifyBlocked = function () {
+            if (!vlbHint) return;
+            vlbHint.textContent = '当前报告页运行在受限 iframe 中，浏览器已禁用系统原生全屏；当前已是满窗放大模式，如需铺满整个显示器请点击右上角「↗ 新窗口真全屏」。';
+            vlbHint.classList.add('warn');
+          };
+          if (!vlbVideo) return notifyBlocked();
+          try {
+            if (typeof vlbVideo.requestFullscreen === 'function') {
+              var res = vlbVideo.requestFullscreen();
+              if (res && typeof res.catch === 'function') res.catch(notifyBlocked);
+              return;
+            }
+            if (typeof vlbVideo.webkitEnterFullscreen === 'function') {
+              vlbVideo.webkitEnterFullscreen();
+              return;
+            }
+          } catch (_) {}
+          notifyBlocked();
+        });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && lightbox && !lightbox.hidden) {
+          closeVideoLightbox();
         }
       });
 

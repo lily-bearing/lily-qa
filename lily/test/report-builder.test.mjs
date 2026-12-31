@@ -176,6 +176,9 @@ test('AC-07: zero-LLM report builder deduplicates 19 failures, preserves route 4
     assert.equal(videoTriage.recordingCount, 1);
     assert.equal(videoTriage.topFingerprints[0].videos.length, 1);
     assert.equal(videoHtml.includes('<video controls'), true);
+    assert.equal(videoHtml.includes('id="qa-video-lightbox"'), true);
+    assert.equal(videoHtml.includes('data-open-lightbox'), true);
+    assert.equal(videoHtml.includes('新窗口真全屏'), true);
     assert.equal(fsSync.existsSync(path.join(videoReportDir, videoTriage.topFingerprints[0].videos[0])), true);
   } finally {
     await fs.rm(outDir, { recursive: true, force: true });
