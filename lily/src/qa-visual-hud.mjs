@@ -72,26 +72,23 @@ export async function updateQaHud(
             ? 'rgba(180, 83, 9, 0.86)'
             : 'rgba(15, 23, 42, 0.78)';
 
-        const statusBadge =
-          typeof statusArg === 'number' && statusArg > 0
-            ? `<span style="padding:2px 8px;border-radius:6px;background:${isError ? '#fef2f2;color:#991b1b' : '#ecfdf5;color:#065f46'};font-weight:800;flex:none;">HTTP ${statusArg}</span>`
-            : '';
-
-        const safeUrl = String(urlArg || window.location.href)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;');
-        const safeAction = String(actionArg || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;');
-
-        bar.innerHTML =
-          statusBadge +
-          `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">🔗 ${safeUrl}</span>` +
-          (safeAction
-            ? `<span style="padding:2px 10px;border-radius:6px;background:rgba(255,255,255,0.16);white-space:nowrap;flex:none;">${safeAction}</span>`
-            : '');
+        while (bar.firstChild) bar.removeChild(bar.firstChild);
+        if (typeof statusArg === 'number' && statusArg > 0) {
+          const badge = document.createElement('span');
+          badge.style.cssText = `padding:2px 8px;border-radius:6px;background:${isError ? '#fef2f2' : '#ecfdf5'};color:${isError ? '#991b1b' : '#065f46'};font-weight:800;flex:none;`;
+          badge.textContent = `HTTP ${statusArg}`;
+          bar.appendChild(badge);
+        }
+        const urlSpan = document.createElement('span');
+        urlSpan.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;';
+        urlSpan.textContent = `🔗 ${String(urlArg || window.location.href)}`;
+        bar.appendChild(urlSpan);
+        if (actionArg) {
+          const actSpan = document.createElement('span');
+          actSpan.style.cssText = 'padding:2px 10px;border-radius:6px;background:rgba(255,255,255,0.16);white-space:nowrap;flex:none;';
+          actSpan.textContent = String(actionArg);
+          bar.appendChild(actSpan);
+        }
       },
       { attr: HUD_ATTR, urlArg: url, statusArg: status, actionArg: action, toneArg: tone },
     )
@@ -223,10 +220,20 @@ export function installVirtualCursor(page) {
             'transition:transform 45ms linear, opacity 120ms ease',
             'filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45))',
           ].join(';');
-          cursorEl.innerHTML =
-            '<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-            '<path d="M4 3L11.5 24.5L14.8 16.3L23 13.2L4 3Z" fill="#111827" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>' +
-            '</svg>';
+          const svgNS = 'http://www.w3.org/2000/svg';
+          const svg = document.createElementNS(svgNS, 'svg');
+          svg.setAttribute('width', '28');
+          svg.setAttribute('height', '28');
+          svg.setAttribute('viewBox', '0 0 28 28');
+          svg.setAttribute('fill', 'none');
+          const ptrPath = document.createElementNS(svgNS, 'path');
+          ptrPath.setAttribute('d', 'M4 3L11.5 24.5L14.8 16.3L23 13.2L4 3Z');
+          ptrPath.setAttribute('fill', '#111827');
+          ptrPath.setAttribute('stroke', '#FFFFFF');
+          ptrPath.setAttribute('stroke-width', '2.2');
+          ptrPath.setAttribute('stroke-linejoin', 'round');
+          svg.appendChild(ptrPath);
+          cursorEl.appendChild(svg);
           root.appendChild(cursorEl);
         }
         if (!toastEl || !toastEl.isConnected) {

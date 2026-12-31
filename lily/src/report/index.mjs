@@ -216,7 +216,9 @@ export async function buildQaReport({
       )
     ).filter(Boolean);
     fp.screenshots = (await Promise.all((fp.screenshots || []).map((s, i) => stageMediaItem(s, `${fp.fingerprint}-s${i}`)))).filter(Boolean);
-    fp.traces = (await Promise.all((fp.traces || []).map((tr, i) => stageMediaItem(tr, `${fp.fingerprint}-t${i}`)))).filter(Boolean);
+    fp.traces = omitLocalUploadedVideos
+      ? []
+      : (await Promise.all((fp.traces || []).map((tr, i) => stageMediaItem(tr, `${fp.fingerprint}-t${i}`)))).filter(Boolean);
   });
 
   const perTestResults = await runPool(tests, 4, async (t, i) => {
