@@ -6,9 +6,12 @@
   "type": "module",
   "bin": {
     "browse": "./browse/dist/browse",
-    "make-pdf": "./make-pdf/dist/pdf"
+    "make-pdf": "./make-pdf/dist/pdf",
+    "lily-qa": "./lily/bin/lily-qa.mjs"
   },
   "scripts": {
+    "lily:test": "node --test lily/test/*.test.mjs",
+    "lily:eval": "node lily/eval/run-eval.mjs",
     "build": "bash scripts/build.sh",
     "typecheck": "tsc -p tsconfig.json",
     "typecheck:test": "bun run scripts/typecheck-test.ts",

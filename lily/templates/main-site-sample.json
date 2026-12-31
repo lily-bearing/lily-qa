@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "description": "LILY Bearing 主站代表样本集（基于真实分类基线，供冒烟与维度巡检复用，不硬编码进 Skill）",
+  "locales": ["en", "es-mx", "pt-br", "de-de", "zh-cn"],
+  "abPresets": {
+    "patrol": "lily.179326691100000",
+    "variantA": "lily.179326691100001",
+    "variantB": "lily.179326691100002"
+  },
+  "baselineCategorySchemas": {
+    "deep-groove-ball-bearings": ["sh_dgb001"],
+    "pillow-block-units": ["sh_pbu001"],
+    "linear-guide-blocks": ["sh_lgb001"]
+  },
+  "sampleUrls": {
+    "home": "/",
+    "categoryLarge": "/category/deep-groove-ball-bearings",
+    "categoryMounted": "/category/pillow-block-units",
+    "search": "/sr?q=6205",
+    "blog": "/blog/"
+  }
+}

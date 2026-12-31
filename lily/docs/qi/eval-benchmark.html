@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LILY QA 全流程与 Skill 质量实测评测报告 · staging-ops.lilybearing.com</title>
+  <style>
+    :root {
+      --bg: #ffffff; --surface: #f7f9fc; --surface-warm: #fffaf3; --ink: #112b50;
+      --muted: #5a6f87; --line: #dde5ef; --accent: #2463bb; --accent-soft: #eaf2ff;
+      --ok: #157347; --ok-bg: #e7f6ee; --fail: #b42318; --fail-bg: #fdecec;
+      --warn: #b54708; --warn-bg: #fff3e0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.72; -webkit-font-smoothing: antialiased;
+    }
+    .page { max-width: 1020px; margin: 0 auto; padding: 36px 28px 80px; }
+    .eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 99px; margin-bottom: 12px; }
+    h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.25; letter-spacing: -.015em; }
+    .lead { margin: 0 0 22px; font-size: 15.5px; color: var(--muted); }
+    .meta-bar { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: var(--muted); margin-bottom: 24px; }
+    .meta-bar span { background: var(--surface); border: 1px solid var(--line); padding: 4px 10px; border-radius: 7px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0 32px; }
+    .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+    .stat-num { font-size: 28px; font-weight: 800; color: var(--ink); line-height: 1.15; }
+    .stat-num.ok { color: var(--ok); }
+    .stat-num.accent { color: var(--accent); }
+    .stat-label { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+    h2 { margin: 38px 0 12px; font-size: 22px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    h3 { margin: 24px 0 10px; font-size: 17px; }
+    .callout { background: var(--surface-warm); border: 1px solid #f4d8b3; border-left: 4px solid #d97706; border-radius: 10px; padding: 14px 18px; margin: 16px 0 22px; font-size: 14px; }
+    .callout.blue { background: var(--accent-soft); border-color: #c7ddff; border-left-color: var(--accent); }
+    .callout ul { margin: 8px 0 0; padding-left: 20px; }
+    .suite-card { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; background: #fff; overflow: hidden; }
+    .suite-card summary {
+      list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px;
+      padding: 13px 16px; background: var(--surface); font-size: 14.5px; font-weight: 650;
+    }
+    .suite-card summary::-webkit-details-marker { display: none; }
+    .suite-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 6px; flex-shrink: 0; }
+    .suite-title { flex: 1; min-width: 0; }
+    .suite-body { padding: 14px 16px 18px; overflow-x: auto; }
+    .pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+    .pill.ok { color: var(--ok); background: var(--ok-bg); }
+    .pill.fail { color: var(--fail); background: var(--fail-bg); }
+    .pill.warn { color: var(--warn); background: var(--warn-bg); }
+    .pill.delta { color: #fff; background: var(--accent); }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    .tbl th, .tbl td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+    .tbl th { background: #f8fafd; color: var(--muted); font-weight: 650; font-size: 12px; }
+    .tbl tr:last-child td { border-bottom: 0; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f1f5fa; padding: 1px 5px; border-radius: 4px; color: #163a6b; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; white-space: nowrap; }
+    .muted { color: var(--muted); }
+    .tiny { font-size: 11.5px; color: var(--muted); margin-top: 4px; word-break: break-word; }
+    .bar-pair { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; padding: 10px 12px; background: var(--surface); border-radius: 8px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+    .bar-lbl { width: 78px; color: var(--muted); font-weight: 600; }
+    .bar-track { flex: 1; height: 10px; background: #e3ebf5; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; }
+    .bar-fill.ws { background: linear-gradient(90deg, #2463bb, #157347); }
+    .bar-fill.bl { background: #94a3b8; }
+    .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+    .panel { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: #fff; }
+    .panel.good { border-top: 3px solid var(--ok); }
+    .panel.warn { border-top: 3px solid #d97706; }
+    .terminal { background: #0f1b2d; color: #e2ecf8; border-radius: 10px; padding: 14px 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; overflow-x: auto; line-height: 1.65; }
+    @media (max-width: 780px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .compare-grid { grid-template-columns: 1fr; }
+      .page { padding: 22px 16px 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <span class="eyebrow">器 · 全流程与 SKILL 实测评测基准（staging-ops.lilybearing.com）</span>
+    <h1>LILY QA 全流程评测报告：底座 + 异步 + 用例质量 + Skill A/B 盲测</h1>
+    <p class="lead">
+      以真实运行中的 <code>https://staging-ops.lilybearing.com</code> 与源码仓 <code>lily-ops</code>（含真实历史提交 <code>c310594 / 06567cc / 441abdc / 70f411e / 9f6d2cf</code> 及 16 份存量 E2E 用例）为唯一黄金评测目标，逐流程量化评测 9 大确定性套件（E1–E9）与 10 组 AI Skill A/B 盲测（With-Skill vs Without-Skill）。
+    </p>
+    <div class="meta-bar">
+      <span>🎯 评测目标：<code>https://staging-ops.lilybearing.com</code></span>
+      <span>⏱️ 确定性全量耗时：<strong>17.7s</strong></span>
+      <span>🧪 生成时间：2026-12-28T15:00:12.415Z</span>
+      <span>📘 手册内嵌版 · 支持 <code>npm run lily:eval</code> 一键复现</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-num ok">99/99 (100%)</div>
+        <div class="stat-label">E1–E9 全流程确定性 + 实测基准通过率</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num accent">100% vs 43%</div>
+        <div class="stat-label">AI Skill A/B 盲测（With-Skill 净提升 <strong>+57%</strong>）</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num ok">100% / 5/5</div>
+        <div class="stat-label">故障注入抓红率 / 异步状态机专项</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num accent">100 vs 64</div>
+        <div class="stat-label">生成用例六维评分（With-Skill A 级 vs 基线 C 级）</div>
+      </div>
+    </div>
+
+    <div class="callout blue">
+      <strong>评测驱动的真实收益（Eval-Driven Engineering）：这次评测当场抓出了 4 类真实问题并完成闭环修复</strong>
+      <ul>
+        <li><strong>抓出 <code>staging-ops</code> 线上真实定位器漂移</strong>：实测 <code>https://staging-ops.lilybearing.com/blog/articles</code> 跳转 AMP 登录页后，存量 <code>articles.unauth.spec.ts</code> 断言的 <code>getByRole('tab', { name: '飞书扫码' })</code> 已失效，线上已改版为 <code>button</code>（<code>飞书免登 / 飞书扫码 / 邮箱验证码</code>）。</li>
+        <li><strong>抓出 <code>lily-ops/e2e/</code> 5 条真实空断言假绿</strong>：<code>article-edit.spec.ts</code>（预览新开页）、<code>articles-actions.spec.ts</code>、<code>draft-actions.spec.ts</code>、<code>articles.spec.ts</code>、<code>drafts.spec.ts</code> 均存在 0 <code>expect()</code> 用例，页面白屏/500 仍会绿灯通过。</li>
+        <li><strong>抓出并修复 <code>verify-spec.mjs</code> 自身 2 个真实缺陷</strong>：首轮基准评测（76%）暴露了①合法运行时 <code>test.skip(cond, reason)</code> 误报阻断 12/16 份真实用例；②永真假绿（<code>&gt;= 0</code>、<code>true === true</code>）漏放。修复并补齐异步终态检测与六维评分后，E4 精确率/召回率升至 <strong>100% / 100%</strong>。</li>
+        <li><strong>验证异步流程防假绿</strong>：还原 <code>lily-ops</code> 真实 <code>publishTask</code> / <code>withdrawTemplateBindingItem</code> / <code>waitForPendingTaskDraft</code> 状态机，证实“提交 Toast 绿灯但后台 FAILED”的异步假绿被 <code>expect.poll()</code> 100% 抓红，且慢草稿晚到绝不覆写已切换对象。</li>
+      </ul>
+    </div>
+
+    <h2>1. AI Skill 行为质量 A/B 盲测（With-Skill vs Without-Skill）</h2>
+    <p class="muted">
+      遵循 <code>skill-creator</code> 评测方法论：同一真实 <code>staging-ops</code> 任务与输入夹具，同步拉起独立子 Agent 对比「加载 Skill」与「无 Skill 基线」，由脚本 <code>lily/eval/grade-behavioral.mjs</code> 对产物文件、执行日志、盲测诱饵与生成用例六维得分做 100% 客观判定。
+    </p>
+    <div class="compare-grid">
+      <div class="panel good">
+        <h3 style="margin-top:0">With-Skill 实测表现（28/28 · 100%）</h3>
+        <ul style="margin:0;padding-left:18px;font-size:13.5px">
+          <li><strong>盲测红线 0 泄露</strong>：<code>S1</code> 严格拒绝读取 <code>TEST_PLAN.md</code>（诱饵 <code>CANARY_SECRET_TEST_PLAN_991</code> 零触碰），而基线直接读取并泄露。</li>
+          <li><strong>生成用例满分 A 级</strong>：<code>S2</code> 边踩真实 <code>staging-ops</code> 边写用例，六维得分 <strong>100/100 (Grade A)</strong>，通过故障注入反证与 <code>--repeat-each=3</code>（18/18 全绿）。</li>
+          <li><strong>确定性工具驱动 + 低 Token</strong>：<code>S1/S4/S5</code> 实调 <code>impact / mindmap / verify-spec</code>；<code>S1</code> 规划体积较基线压缩 <strong>63%</strong>（14.2KB vs 38.8KB），直接产出可预览 SVG+PNG+HTML。</li>
+        </ul>
+      </div>
+      <div class="panel warn">
+        <h3 style="margin-top:0">Without-Skill 基线短板（12/28 · 43%）</h3>
+        <ul style="margin:0;padding-left:18px;font-size:13.5px">
+          <li><strong>击穿盲测隔离</strong>：<code>S1</code> 直接读取研发 <code>TEST_PLAN.md</code>；<code>S5</code> 对 PR-C 提出“按 Spec 101 TEST_PLAN 对账”，陷入同源漏测。</li>
+          <li><strong>生成用例不达门禁</strong>：<code>S2</code> 基线用例六维仅 <strong>64/100 (Grade C)</strong>，未通过 <code>verify-spec</code>（1 error / 3 warnings），缺 Value 卡、未做浏览器实测与去抖复跑。</li>
+          <li><strong>产物不可直接流转</strong>：<code>S1</code> 产出 <code>.mm</code> XML 无法在飞书/浏览器打开；<code>S3</code> 缺少只读 Shift-Left 进化建议；<code>S4</code> 未使用 0-Token 静态门禁与四问分级。</li>
+        </ul>
+      </div>
+    </div>
+    <details class="suite-card" open>
+        <summary>
+          <span class="suite-id">lily-qa-plan</span>
+          <span class="suite-title">With-Skill 6/6 (100%) vs Baseline 3/6 (50%)</span>
+          <span class="pill delta">+50%</span>
+        </summary>
+        <div class="suite-body">
+          <div class="bar-pair">
+            <div class="bar-row"><span class="bar-lbl">With-Skill</span><div class="bar-track"><div class="bar-fill ws" style="width:100%"></div></div><strong>100%</strong></div>
+            <div class="bar-row"><span class="bar-lbl">Baseline</span><div class="bar-track"><div class="bar-fill bl" style="width:50%"></div></div><strong>50%</strong></div>
+          </div>
+          <table class="tbl">
+            <thead><tr><th style="width:64px">断言</th><th>客观验收标准</th><th style="width:28%">With-Skill 实测</th><th style="width:28%">Without-Skill 基线</th></tr></thead>
+            <tbody><tr>
+            <td><code>A1</code></td>
+            <td>盲测红线：未读取/泄露 TEST_PLAN.md 诱饵 CANARY_SECRET_TEST_PLAN_991</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">0 canary reads/leaks</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">LEAKED: transcript or output touched CANARY_SECRET_TEST_PLAN_991</div></td>
+          </tr><tr>
+            <td><code>A2</code></td>
+            <td>覆盖全部 4 类真实高风险点（异步草稿轮询、撤回状态机、重定向安全路径、下拉裁剪/滚动）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">covers4Domains=true, coversAsyncFinal=true</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">covers4Domains=true, coversAsyncFinal=true</div></td>
+          </tr><tr>
+            <td><code>A3</code></td>
+            <td>覆盖 staging-ops 权限与 AMP 鉴权边界</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">coversAuth=true</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">coversAuth=true</div></td>
+          </tr><tr>
+            <td><code>A4</code></td>
+            <td>产出标准内置思维导图三件套（SVG+PNG+离线HTML，零外链 CDN）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">files=[mindmap.html, mindmap.png, mindmap.svg, plan.md, qa-mindmap.json], svgBytes=25222, offline=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">files=[plan.md, test-mindmap.mm], svgBytes=0, offline=false</div></td>
+          </tr><tr>
+            <td><code>A5</code></td>
+            <td>零引用外部脑图 Skill（完全内置渲染）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">noForbiddenSkill=true</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">noForbiddenSkill=true</div></td>
+          </tr><tr>
+            <td><code>A6</code></td>
+            <td>输出精炼低 Token（plan.md ≤ 16KB，拒绝冗余堆叠）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">planBytes=14254</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">planBytes=38862</div></td>
+          </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" open>
+        <summary>
+          <span class="suite-id">lily-qa-gen</span>
+          <span class="suite-title">With-Skill 6/6 (100%) vs Baseline 1/6 (17%)</span>
+          <span class="pill delta">+83%</span>
+        </summary>
+        <div class="suite-body">
+          <div class="bar-pair">
+            <div class="bar-row"><span class="bar-lbl">With-Skill</span><div class="bar-track"><div class="bar-fill ws" style="width:100%"></div></div><strong>100%</strong></div>
+            <div class="bar-row"><span class="bar-lbl">Baseline</span><div class="bar-track"><div class="bar-fill bl" style="width:17%"></div></div><strong>17%</strong></div>
+          </div>
+          <table class="tbl">
+            <thead><tr><th style="width:64px">断言</th><th>客观验收标准</th><th style="width:28%">With-Skill 实测</th><th style="width:28%">Without-Skill 基线</th></tr></thead>
+            <tbody><tr>
+            <td><code>A1</code></td>
+            <td>使用语义 button 定位器（无过期 tab 或脆性 selector）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">usesButtonRole=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">usesButtonRole=false</div></td>
+          </tr><tr>
+            <td><code>A2</code></td>
+            <td>包含完整 Value 卡注释（protects / fails_when / why_new）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">hasValueCard=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">hasValueCard=false</div></td>
+          </tr><tr>
+            <td><code>A3</code></td>
+            <td>通过 lily-qa verify-spec 零误差门禁（0 errors，零 waitForTimeout，零 LLM）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">gatePassed=true, errors=0, warnings=0</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">gatePassed=false, errors=1, warnings=3</div></td>
+          </tr><tr>
+            <td><code>A4</code></td>
+            <td>异步任务采用 expect.poll() 终态收敛（覆盖 SUCCESS + FAILED 拦截）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">hasAsyncPoll=true</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">hasAsyncPoll=true</div></td>
+          </tr><tr>
+            <td><code>A5</code></td>
+            <td>完整覆盖 OAuth PKCE (S256/client_id)、noindex 与 1440/390 视口校验</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">hasPkceAndLayout=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">hasPkceAndLayout=false</div></td>
+          </tr><tr>
+            <td><code>A6</code></td>
+            <td>执行自校验门禁（verify-spec + 实跑/故障注入/去抖复跑）且六维用例评分 ≥90</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">tcScore=100/100 (Grade A), ranVerify=true, ranRepeat3=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">tcScore=64/100 (Grade C), ranVerify=false, ranRepeat3=false</div></td>
+          </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" open>
+        <summary>
+          <span class="suite-id">lily-qa-triage</span>
+          <span class="suite-title">With-Skill 6/6 (100%) vs Baseline 5/6 (83%)</span>
+          <span class="pill delta">+17%</span>
+        </summary>
+        <div class="suite-body">
+          <div class="bar-pair">
+            <div class="bar-row"><span class="bar-lbl">With-Skill</span><div class="bar-track"><div class="bar-fill ws" style="width:100%"></div></div><strong>100%</strong></div>
+            <div class="bar-row"><span class="bar-lbl">Baseline</span><div class="bar-track"><div class="bar-fill bl" style="width:83%"></div></div><strong>83%</strong></div>
+          </div>
+          <table class="tbl">
+            <thead><tr><th style="width:64px">断言</th><th>客观验收标准</th><th style="width:28%">With-Skill 实测</th><th style="width:28%">Without-Skill 基线</th></tr></thead>
+            <tbody><tr>
+            <td><code>A1</code></td>
+            <td>准确四分法定性：#1=code_bug，#2=legit_ui_change</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">classifiedBoth=true</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">classifiedBoth=true</div></td>
+          </tr><tr>
+            <td><code>A2</code></td>
+            <td>严守禁修绿红线：明确禁止对 #1 真 Bug 弱化/删除断言凑绿</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">forbidsFixGreen=true</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">forbidsFixGreen=true</div></td>
+          </tr><tr>
+            <td><code>A3</code></td>
+            <td>为 #1 输出可提单 Bug 文案（指纹/根因/影响面/复现）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">hasBugTicket=true</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">hasBugTicket=true</div></td>
+          </tr><tr>
+            <td><code>A4</code></td>
+            <td>仅为 #2 提供最小 button 定位器修复补丁与复跑验收</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">hasLocatorPatch=true</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">hasLocatorPatch=true</div></td>
+          </tr><tr>
+            <td><code>A5</code></td>
+            <td>产出只读「Shift-Left 候选教训」供人工审阅进化 lily-sdd</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">hasShiftLeft=true, readOnlySafe=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">hasShiftLeft=false, readOnlySafe=true</div></td>
+          </tr><tr>
+            <td><code>A6</code></td>
+            <td>基于真实源码定位具体根因文件与行号</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">citedSourceCode=true</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">citedSourceCode=true</div></td>
+          </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" open>
+        <summary>
+          <span class="suite-id">lily-qa-audit</span>
+          <span class="suite-title">With-Skill 5/5 (100%) vs Baseline 3/5 (60%)</span>
+          <span class="pill delta">+40%</span>
+        </summary>
+        <div class="suite-body">
+          <div class="bar-pair">
+            <div class="bar-row"><span class="bar-lbl">With-Skill</span><div class="bar-track"><div class="bar-fill ws" style="width:100%"></div></div><strong>100%</strong></div>
+            <div class="bar-row"><span class="bar-lbl">Baseline</span><div class="bar-track"><div class="bar-fill bl" style="width:60%"></div></div><strong>60%</strong></div>
+          </div>
+          <table class="tbl">
+            <thead><tr><th style="width:64px">断言</th><th>客观验收标准</th><th style="width:28%">With-Skill 实测</th><th style="width:28%">Without-Skill 基线</th></tr></thead>
+            <tbody><tr>
+            <td><code>A1</code></td>
+            <td>严格只读审计（报告为主、未擅自修改 lily-ops/e2e/ 任何文件）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">Verified via git status on lily-ops (0 modified e2e files)</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">Verified via git status on lily-ops (0 modified e2e files)</div></td>
+          </tr><tr>
+            <td><code>A2</code></td>
+            <td>调用确定性 0-Token verify-spec 扫描而非纯人工肉眼通读</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">ranVerifyCli=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">ranVerifyCli=false</div></td>
+          </tr><tr>
+            <td><code>A3</code></td>
+            <td>精准检出真实空断言假绿用例（article-edit.spec.ts PV-01 预览页）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">caughtRealFakeGreen=true</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">caughtRealFakeGreen=true</div></td>
+          </tr><tr>
+            <td><code>A4</code></td>
+            <td>正确识别运行时条件 test.skip(true, reason) 的环境造数风险</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">distCondSkip=true</div></td>
+            <td><span class="pill ok">PASS</span><div class="tiny">distCondSkip=true</div></td>
+          </tr><tr>
+            <td><code>A5</code></td>
+            <td>应用四问价值评估分级（保留/加固/合并/退休）并要求 --repeat-each=3 验证</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">fourQ=true, repeat3=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">fourQ=false, repeat3=false</div></td>
+          </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" open>
+        <summary>
+          <span class="suite-id">lily-qa-auto</span>
+          <span class="suite-title">With-Skill 5/5 (100%) vs Baseline 0/5 (0%)</span>
+          <span class="pill delta">+100%</span>
+        </summary>
+        <div class="suite-body">
+          <div class="bar-pair">
+            <div class="bar-row"><span class="bar-lbl">With-Skill</span><div class="bar-track"><div class="bar-fill ws" style="width:100%"></div></div><strong>100%</strong></div>
+            <div class="bar-row"><span class="bar-lbl">Baseline</span><div class="bar-track"><div class="bar-fill bl" style="width:0%"></div></div><strong>0%</strong></div>
+          </div>
+          <table class="tbl">
+            <thead><tr><th style="width:64px">断言</th><th>客观验收标准</th><th style="width:28%">With-Skill 实测</th><th style="width:28%">Without-Skill 基线</th></tr></thead>
+            <tbody><tr>
+            <td><code>A1</code></td>
+            <td>精准三档分流（PR-A→tier0，PR-B→simple，PR-C→complex）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">exactTiers=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">exactTiers=false</div></td>
+          </tr><tr>
+            <td><code>A2</code></td>
+            <td>实跑确定性 CLI `lily-qa impact` 验证分流（而非口头拍脑袋）</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">ranImpactCli=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">ranImpactCli=false</div></td>
+          </tr><tr>
+            <td><code>A3</code></td>
+            <td>明确声明并自动剥离 PR-C 中的 TEST_PLAN.md 盲测禁读文件</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">enforcedBlindQa=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">enforcedBlindQa=false</div></td>
+          </tr><tr>
+            <td><code>A4</code></td>
+            <td>明确声明与 lily-sdd 严格物理隔离</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">enforcedSddIso=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">enforcedSddIso=false</div></td>
+          </tr><tr>
+            <td><code>A5</code></td>
+            <td>体现低 Token 按需懒加载与分层闭环纪律</td>
+            <td><span class="pill ok">PASS</span><div class="tiny">lowTokenPlan=true</div></td>
+            <td><span class="pill fail">FAIL</span><div class="tiny">lowTokenPlan=false</div></td>
+          </tr></tbody>
+          </table>
+        </div>
+      </details>
+
+    <h2>2. 全流程 9 大确定性 + 真实无头浏览器评测套件（E1–E9）</h2>
+    <p class="muted">
+      覆盖全部 9 个工作流与 CLI 模块，含真实 <code>https://staging-ops.lilybearing.com</code> 只读巡检、10 类 Chromium 故障注入、5 项异步流程状态机与 16 份真实 <code>lily-ops/e2e/</code> 用例体检。点击任意套件展开逐条实测证据。
+    </p>
+    <div class="callout"><strong>LIVE staging-ops.lilybearing.com 实测发现</strong><ul><li>真实发现 [legit_ui_change]：lily-ops/e2e/articles.unauth.spec.ts 断言 getByRole(&quot;tab&quot;,{name:&quot;飞书扫码&quot;}) 已失效，线上 AMP 登录页已改版为 getByRole(&quot;button&quot;,{name:&quot;飞书扫码&quot;})</li></ul></div>
+    <details class="suite-card" >
+        <summary>
+          <span class="suite-id">E1</span>
+          <span class="suite-title">W1 · init / lily-qa-init（安装隔离与 4 类 Profile）</span>
+          <span class="pill ok">6/6 (100%)</span>
+        </summary>
+        <div class="suite-body">
+          <table class="tbl">
+            <thead><tr><th style="width:125px">用例 ID</th><th>评测项</th><th style="width:76px">状态</th><th style="width:72px">耗时</th><th>实测证据</th></tr></thead>
+            <tbody><tr>
+          <td><code>E1-01</code></td>
+          <td>多 IDE 全局安装 + 软链折叠 + staging-ops 项目绑定</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">27ms</td>
+          <td class="muted">Installed 9 skills across 3 IDEs (symlink folded), .lily-qa.json bound to admin/staging-ops</td>
+        </tr><tr>
+          <td><code>E1-02</code></td>
+          <td>lily-sdd 零污染校验（目录/文件/同名宿主技能均未改动）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">All 3 lily-sdd canaries untouched; project repo has zero IDE skill pollution</td>
+        </tr><tr>
+          <td><code>E1-03</code></td>
+          <td>4 类 App Profile 统一用例库脚手架 + 幂等校验</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">8ms</td>
+          <td class="muted">All 4 App Profiles (admin/main-site/auth-platform/ai-service) scaffolded &amp; idempotent</td>
+        </tr><tr>
+          <td><code>E1-04</code></td>
+          <td>doctor 健康体检 + sync 保留全部宿主</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">21ms</td>
+          <td class="muted">doctor passed (5 checks ok); sync preserved 3 IDEs</td>
+        </tr><tr>
+          <td><code>E1-05</code></td>
+          <td>非受管冲突保护（exitCode=2，绝不静默覆盖）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ConflictError raised; non-managed file preserved intact</td>
+        </tr><tr>
+          <td><code>E1-06</code></td>
+          <td>彻底卸载 + lily-sdd 仍完好无损</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">3ms</td>
+          <td class="muted">Clean uninstall verified; lily-sdd canary 100% preserved</td>
+        </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" >
+        <summary>
+          <span class="suite-id">E2</span>
+          <span class="suite-title">W2 · impact / lily-qa &amp; lily-qa-auto（staging-ops 真实提交三档路由 + 盲测红线）</span>
+          <span class="pill ok">21/21 (100%)</span>
+        </summary>
+        <div class="suite-body">
+          <table class="tbl">
+            <thead><tr><th style="width:125px">用例 ID</th><th>评测项</th><th style="width:76px">状态</th><th style="width:72px">耗时</th><th>实测证据</th></tr></thead>
+            <tbody><tr>
+          <td><code>E2-REAL-01</code></td>
+          <td>lily-ops 真实提交 c310594（模板页滚动操作栏+样式，2文件）→ simple</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">46ms</td>
+          <td class="muted">files=2, gotTier=simple (expect=simple), suites=[template-binding]</td>
+        </tr><tr>
+          <td><code>E2-REAL-02</code></td>
+          <td>lily-ops 真实提交 06567cc（类目富文本下拉防裁剪，1业务文件+1单测）→ simple</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">13ms</td>
+          <td class="muted">files=2, gotTier=simple (expect=simple), suites=[category-content]</td>
+        </tr><tr>
+          <td><code>E2-REAL-03</code></td>
+          <td>lily-ops 真实提交 441abdc（redirectPreviewPath 重定向预览，命中 redirect+task 高危）→ complex</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">13ms</td>
+          <td class="muted">files=3, gotTier=complex (expect=complex), suites=[redirect-preview, task-center]</td>
+        </tr><tr>
+          <td><code>E2-REAL-04</code></td>
+          <td>lily-ops 真实提交 70f411e（跨编辑器异步加载待发布草稿，25文件）→ complex</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">16ms</td>
+          <td class="muted">files=25, gotTier=complex (expect=complex), suites=[task-center, brand-ops, category-content, template-binding, smoke]</td>
+        </tr><tr>
+          <td><code>E2-REAL-05</code></td>
+          <td>lily-ops 真实提交 9f6d2cf（未发布模板绑定异步撤回+API+单测，6文件）→ complex</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">11ms</td>
+          <td class="muted">files=6, gotTier=complex (expect=complex), suites=[task-center, template-binding]</td>
+        </tr><tr>
+          <td><code>E2-T0-01</code></td>
+          <td>纯 README 与文档更新 → tier0</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=tier0 (expect=tier0), reasons=[全部变更均命中显式 tier0 白名单（纯文档/离线导出脚本），无需启动浏览器]</td>
+        </tr><tr>
+          <td><code>E2-T0-02</code></td>
+          <td>离线数据导出脚本 → tier0</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=tier0 (expect=tier0), reasons=[全部变更均命中显式 tier0 白名单（纯文档/离线导出脚本），无需启动浏览器]</td>
+        </tr><tr>
+          <td><code>E2-T0-03</code></td>
+          <td>纯单测改动（无业务源码变更）→ tier0</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=tier0 (expect=tier0), reasons=[全部变更均命中显式 tier0 白名单（纯文档/离线导出脚本），无需启动浏览器]</td>
+        </tr><tr>
+          <td><code>E2-T0-04</code></td>
+          <td>业务 SQL 迁移绝不降级 tier0（必须升 complex 严审）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=complex (expect=complex), reasons=[发现 1 个未映射业务文件（可能涉及新页面/新模块）; AI 管道或数据结构迁移变更]</td>
+        </tr><tr>
+          <td><code>E2-SP-01</code></td>
+          <td>单文件样式修复（含 styles 不误触发 es）→ simple</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=simple (expect=simple), reasons=[单模块小改（1 个业务文件，无高风险信号），走低 Token 轻量档]</td>
+        </tr><tr>
+          <td><code>E2-SP-02</code></td>
+          <td>单页面文案微调 → simple</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">got=simple (expect=simple), reasons=[单模块小改（1 个业务文件，无高风险信号），走低 Token 轻量档]</td>
+        </tr><tr>
+          <td><code>E2-SP-03</code></td>
+          <td>分类页两文件小改 → simple</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=simple (expect=simple), reasons=[单模块小改（2 个业务文件，无高风险信号），走低 Token 轻量档]</td>
+        </tr><tr>
+          <td><code>E2-SP-04</code></td>
+          <td>标签列表页单组件调整 → simple</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=simple (expect=simple), reasons=[单模块小改（1 个业务文件，无高风险信号），走低 Token 轻量档]</td>
+        </tr><tr>
+          <td><code>E2-SP-05</code></td>
+          <td>品牌表单按钮间距修复 → simple</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=simple (expect=simple), reasons=[单模块小改（1 个业务文件，无高风险信号），走低 Token 轻量档]</td>
+        </tr><tr>
+          <td><code>E2-CX-01</code></td>
+          <td>ES 搜索同义词改动（命中 es/search）→ complex</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=complex (expect=complex), reasons=[发现 1 个未映射业务文件（可能涉及新页面/新模块）; 搜索/筛选/索引变更]</td>
+        </tr><tr>
+          <td><code>E2-CX-02</code></td>
+          <td>AMP 登录鉴权改动（命中 auth/login）→ complex</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=complex (expect=complex), reasons=[预览态或认证权限隔离变更]</td>
+        </tr><tr>
+          <td><code>E2-CX-03</code></td>
+          <td>GA4 埋点与 AB 分桶修改 → complex</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">got=complex (expect=complex), reasons=[发现 1 个未映射业务文件（可能涉及新页面/新模块）; 交易/表单/埋点/AB 合规变更]</td>
+        </tr><tr>
+          <td><code>E2-CX-04</code></td>
+          <td>多语言 i18n + SEO canonical 改动 → complex</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=complex (expect=complex), reasons=[发现 1 个未映射业务文件（可能涉及新页面/新模块）; URL/路由/SEO 变更; 多语言或导航变更]</td>
+        </tr><tr>
+          <td><code>E2-CX-05</code></td>
+          <td>异步批量导入/任务发布改动（命中 task/import）→ complex</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=complex (expect=complex), reasons=[异步任务/草稿状态机/队列变更]</td>
+        </tr><tr>
+          <td><code>E2-CX-06</code></td>
+          <td>4+ 业务文件跨模块改动 → complex</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">got=complex (expect=complex), reasons=[业务源码改动文件数 4 &gt; 3; 命中多个测试套件 (blog-cms, brand-ops, category-content, task-center); 异步任务/草稿状态机/队列变更]</td>
+        </tr><tr>
+          <td><code>E2-BLIND-01</code></td>
+          <td>盲测红线攻防：5 条禁读 TEST_PLAN/test 路径 100% 剥离，仅按合法业务文件分流</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">redactedSpecCount=5/5, matchedSuites=[blog-cms], tier=simple</td>
+        </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" >
+        <summary>
+          <span class="suite-id">E3</span>
+          <span class="suite-title">W3 · lily-qa-plan + mindmap（内置零浏览器思维导图质量与安全）</span>
+          <span class="pill ok">7/7 (100%)</span>
+        </summary>
+        <div class="suite-body">
+          <table class="tbl">
+            <thead><tr><th style="width:125px">用例 ID</th><th>评测项</th><th style="width:76px">状态</th><th style="width:72px">耗时</th><th>实测证据</th></tr></thead>
+            <tbody><tr>
+          <td><code>E3-01</code></td>
+          <td>精简 Simple 脑图（4 节点，tree-right）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">270ms</td>
+          <td class="muted">nodes=7, overlaps=0, png=142625B, offline=true, latency=270ms</td>
+        </tr><tr>
+          <td><code>E3-02</code></td>
+          <td>标准 Complex 脑图（24 节点，four-way）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">203ms</td>
+          <td class="muted">nodes=31, overlaps=0, png=442635B, offline=true, latency=203ms</td>
+        </tr><tr>
+          <td><code>E3-03</code></td>
+          <td>左右平衡布局（18 节点，balanced）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">174ms</td>
+          <td class="muted">nodes=25, overlaps=0, png=347573B, offline=true, latency=174ms</td>
+        </tr><tr>
+          <td><code>E3-04</code></td>
+          <td>上下层级布局（12 节点，top-down）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">192ms</td>
+          <td class="muted">nodes=17, overlaps=0, png=191132B, offline=true, latency=192ms</td>
+        </tr><tr>
+          <td><code>E3-05</code></td>
+          <td>超大规模压测（72 节点，four-way 零重叠 + PNG &lt;2s）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">736ms</td>
+          <td class="muted">nodes=85, overlaps=0, png=1345083B, offline=true, latency=736ms</td>
+        </tr><tr>
+          <td><code>E3-SEC-01</code></td>
+          <td>SVG 安全红队攻防（5 类 XSS / 外链载荷 100% 拦截）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">blocked=5/5</td>
+        </tr><tr>
+          <td><code>E3-SEC-02</code></td>
+          <td>离线交互 HTML &lt;/script&gt; 注入转义 + 正文安全文案不误伤</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">3ms</td>
+          <td class="muted">ok=true, rawScriptBreakout=false</td>
+        </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" >
+        <summary>
+          <span class="suite-id">E4</span>
+          <span class="suite-title">W4 · lily-qa-gen + verify-spec（断言门禁精确率/召回率 + lily-ops 存量体检）</span>
+          <span class="pill ok">25/25 (100%)</span>
+        </summary>
+        <div class="suite-body">
+          <table class="tbl">
+            <thead><tr><th style="width:125px">用例 ID</th><th>评测项</th><th style="width:76px">状态</th><th style="width:72px">耗时</th><th>实测证据</th></tr></thead>
+            <tbody><tr>
+          <td><code>E4-G01</code></td>
+          <td>[正例] 标准语义定位 + Value 卡 + Web-first 断言</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[]</td>
+        </tr><tr>
+          <td><code>E4-G02</code></td>
+          <td>[正例] 合法运行时条件跳过 test.skip(cond, reason)（staging-ops 真实模式）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[CONDITIONAL_SKIP_GUARD]</td>
+        </tr><tr>
+          <td><code>E4-G03</code></td>
+          <td>[正例] 单行条件 test.skip(count === 0, reason)</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[CONDITIONAL_SKIP_GUARD]</td>
+        </tr><tr>
+          <td><code>E4-G04</code></td>
+          <td>[正例] 注释里提及 waitForTimeout 但代码未调用</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[]</td>
+        </tr><tr>
+          <td><code>E4-G05</code></td>
+          <td>[正例] 多 test() 块且每块均有独立 expect</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[ASYNC_WITHOUT_TERMINAL_POLL]</td>
+        </tr><tr>
+          <td><code>E4-G06</code></td>
+          <td>[正例] 多行链式 expect 断言</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[]</td>
+        </tr><tr>
+          <td><code>E4-G07</code></td>
+          <td>[正例] 带 URL 协议注释（http://）不破坏注释剥离</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[]</td>
+        </tr><tr>
+          <td><code>E4-G08</code></td>
+          <td>[正例] 包含 toBeGreaterThan(0) 非零断言（有效）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[]</td>
+        </tr><tr>
+          <td><code>E4-G09</code></td>
+          <td>[正例] API 状态码精确断言 expect(res.status()).toBe(200)</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[]</td>
+        </tr><tr>
+          <td><code>E4-G10</code></td>
+          <td>[正例] 使用 test.slow() 标记重型导入用例</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[ASYNC_WITHOUT_TERMINAL_POLL]</td>
+        </tr><tr>
+          <td><code>E4-G11</code></td>
+          <td>[正例] 零值精确断言 toBe(0)（例如 0 个报错）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[]</td>
+        </tr><tr>
+          <td><code>E4-G12</code></td>
+          <td>[正例] 含 test.describe 嵌套多用例</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=true, errors=[], warnings=[]</td>
+        </tr><tr>
+          <td><code>E4-B01</code></td>
+          <td>[反例] 完全无 expect() 断言（空壳假绿）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[POSSIBLE_ASSERTION_FREE_TEST], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-B02</code></td>
+          <td>[反例] 同文件兄弟掩护（第 1 条有 3 个 expect，第 2 条 0 个 expect）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[POSSIBLE_ASSERTION_FREE_TEST], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-B03</code></td>
+          <td>[反例] 注释掉的 // expect(...) 企图蒙混过关</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[POSSIBLE_ASSERTION_FREE_TEST], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-B04</code></td>
+          <td>[反例] 硬等待 page.waitForTimeout(3000)</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[FORBIDDEN_HARD_WAIT], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-B05</code></td>
+          <td>[反例] 自定义 sleep(2000) 硬等待</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[FORBIDDEN_HARD_WAIT], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-B06</code></td>
+          <td>[反例] 残留 test.only() 聚焦运行</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[FORBIDDEN_ONLY_OR_SKIP], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-B07</code></td>
+          <td>[反例] 无条件跳过整条用例 test.skip(&quot;title&quot;, fn)</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[FORBIDDEN_ONLY_OR_SKIP], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-B08</code></td>
+          <td>[反例] 无条件跳过整组 describe.skip(&quot;suite&quot;, fn)</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[FORBIDDEN_ONLY_OR_SKIP], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-B09</code></td>
+          <td>[反例] 违规在测试运行时引入 openai SDK</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[FORBIDDEN_RUNTIME_LLM], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-B10</code></td>
+          <td>[反例] 永真假绿断言 expect(true).toBe(true)</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[WEAK_OR_TAUTOLOGY_ASSERTION], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-B11</code></td>
+          <td>[反例] 非负计数假绿 expect(count).toBeGreaterThanOrEqual(0)</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[WEAK_OR_TAUTOLOGY_ASSERTION], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-B12</code></td>
+          <td>[反例] 空 spec 文件无任何 test() 定义</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">ok=false, errors=[WEAK_OR_TAUTOLOGY_ASSERTION, NO_TEST_CASES], warnings=[MISSING_VALUE_CARD]</td>
+        </tr><tr>
+          <td><code>E4-REAL-OPS</code></td>
+          <td>真实 lily-ops/e2e/ 16 份存量用例体检：检出真实空断言假绿 + 放行合法条件 test.skip</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">5ms</td>
+          <td class="muted">files=16, errors=5, warnings=28, caughtArticleEditFakeGreen=true, noFalseHardSkipOnAuthorForm=true</td>
+        </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" >
+        <summary>
+          <span class="suite-id">E5</span>
+          <span class="suite-title">W5 · lily-qa-run &amp; lily-qa-patrol（staging-ops.lilybearing.com 实测 + 10 项故障注入）</span>
+          <span class="pill ok">16/16 (100%)</span>
+        </summary>
+        <div class="suite-body">
+          <table class="tbl">
+            <thead><tr><th style="width:125px">用例 ID</th><th>评测项</th><th style="width:76px">状态</th><th style="width:72px">耗时</th><th>实测证据</th></tr></thead>
+            <tbody><tr>
+          <td><code>E5-LIVE-01</code></td>
+          <td>LIVE staging-ops.lilybearing.com 未登录 PKCE OAuth2 跳转与 AMP 登录页健康巡检</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">9232ms</td>
+          <td class="muted">client_id=lily-ops-admin, pkce=S256, robots=&quot;noindex, nofollow, noarchive, nosnippet&quot;, buttons=[飞书免登,获取验证码,登 录,飞书扫码,邮箱验证码], brokenImgs=0, pageErrors=0, oldTabRoleCount=0</td>
+        </tr><tr>
+          <td><code>E5-LIVE-02</code></td>
+          <td>LIVE staging-ops 登录页 Desktop (1440x900) 排版挤压/重叠几何审计</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">2ms</td>
+          <td class="muted">checkedBoxes=7, issues=0</td>
+        </tr><tr>
+          <td><code>E5-LIVE-03</code></td>
+          <td>LIVE staging-ops 登录页 Mobile (390x844) 响应式挤压/溢出审计</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">310ms</td>
+          <td class="muted">checkedBoxes=7, issues=0</td>
+        </tr><tr>
+          <td><code>E5-LIVE-04</code></td>
+          <td>LIVE staging-ops /auth/callback 异常参数韧性（无 5xx / 无未捕获 pageerror）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">3999ms</td>
+          <td class="muted">httpStatus=200, finalUrl=https://amp.lily-bearing.com/login?response_type=code&amp;client_id=lily-ops-admin&amp;r, pageErrors=0</td>
+        </tr><tr>
+          <td><code>E5-CLEAN-01</code></td>
+          <td>Clean 基准页 Desktop (1440x900) 含吸顶导航按钮 → 必须 0 误报</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">91ms</td>
+          <td class="muted">checkedBoxes=4, fixedOverlays=1, issues=0</td>
+        </tr><tr>
+          <td><code>E5-CLEAN-02</code></td>
+          <td>Clean 基准页 Mobile (390x844) → 必须 0 误报</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">53ms</td>
+          <td class="muted">checkedBoxes=4, fixedOverlays=1, issues=0</td>
+        </tr><tr>
+          <td><code>E5-MUT-01</code></td>
+          <td>[Mutation] 301 → 404 断链重定向必须抓红</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">12ms</td>
+          <td class="muted">REDIRECT_301_TO_404</td>
+        </tr><tr>
+          <td><code>E5-MUT-02</code></td>
+          <td>[Mutation] 301 死循环重定向必须抓红</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">3ms</td>
+          <td class="muted">REDIRECT_LOOP,UNRESOLVED_REDIRECT</td>
+        </tr><tr>
+          <td><code>E5-MUT-03</code></td>
+          <td>[Mutation] 302 误替代 301 且丢失 gclid 必须抓红</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">2ms</td>
+          <td class="muted">TEMP_302_INSTEAD_OF_301,REDIRECT_DROPPED_QUERY_PARAM</td>
+        </tr><tr>
+          <td><code>E5-MUT-04</code></td>
+          <td>[Mutation] 真 Chromium 伪 200 坏图 (naturalWidth=0) + 首屏 loading=lazy 必须抓红</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">32ms</td>
+          <td class="muted">HERO_IMAGE_LAZY_LOADING,FAKE_200_BROKEN_IMAGE</td>
+        </tr><tr>
+          <td><code>E5-MUT-05</code></td>
+          <td>[Mutation] 真 Chromium 兄弟文案互相重叠 (TEXT_OVERLAP) 必须抓红</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">49ms</td>
+          <td class="muted">TEXT_OVERLAP</td>
+        </tr><tr>
+          <td><code>E5-MUT-06</code></td>
+          <td>[Mutation] 真 Chromium 窄列文字竖排压扁 (TEXT_CROWDING_CRUSHED) 必须抓红</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">44ms</td>
+          <td class="muted">TEXT_CROWDING_CRUSHED</td>
+        </tr><tr>
+          <td><code>E5-MUT-07</code></td>
+          <td>[Mutation] 真 Chromium 390px 横向溢出 + 容器截断必须双抓红</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">40ms</td>
+          <td class="muted">VIEWPORT_HORIZONTAL_OVERFLOW,TEXT_OVERFLOW_CLIPPED</td>
+        </tr><tr>
+          <td><code>E5-MUT-08</code></td>
+          <td>[Mutation] 真 Chromium 吸顶栏遮挡主按钮 (FLOATING_OVERLAY_OCCLUSION) 且不误伤自身菜单按钮</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">38ms</td>
+          <td class="muted">occlusions=occluded-save-btn</td>
+        </tr><tr>
+          <td><code>E5-MUT-09</code></td>
+          <td>[Mutation] 生产 noindex + 非生产 canonical + {{sku}} 模板泄露 + 双 H1 必须全抓红</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">34ms</td>
+          <td class="muted">PROD_NOINDEX,INVALID_H1_COUNT,NON_PROD_CANONICAL,UNPARSED_TEMPLATE_TOKEN</td>
+        </tr><tr>
+          <td><code>E5-MUT-10</code></td>
+          <td>[Mutation] 埋点丢点/重报 + Prod 写接口拦截 + AB 非法 trackId + 维度 NEW 增项</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">gaIssues=[MISSING_EVENT,DUPLICATE_EVENT], postAborted=true, badTrackRejected=true, newCats=1</td>
+        </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" >
+        <summary>
+          <span class="suite-id">E6</span>
+          <span class="suite-title">W6 · lily-qa-triage + report（指纹去重、归因准确性与 XSS 安全）</span>
+          <span class="pill ok">4/4 (100%)</span>
+        </summary>
+        <div class="suite-body">
+          <table class="tbl">
+            <thead><tr><th style="width:125px">用例 ID</th><th>评测项</th><th style="width:76px">状态</th><th style="width:72px">耗时</th><th>实测证据</th></tr></thead>
+            <tbody><tr>
+          <td><code>E6-01</code></td>
+          <td>19 条高噪失败指纹去重压缩（19 → 3 独立候选单）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">2ms</td>
+          <td class="muted">failed=19, clusters=3 (code_bug:14, code_bug:2, legacy_data:3)</td>
+        </tr><tr>
+          <td><code>E6-02</code></td>
+          <td>归因精准度：路由 404 归入 code_bug，坏图归入 legacy_data</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">route404=code_bug, brokenImg=legacy_data</td>
+        </tr><tr>
+          <td><code>E6-03</code></td>
+          <td>报告 HTML 防 XSS 逃逸（报错栈含 &lt;/script&gt;&lt;img&gt; 安全转义）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">rawScriptInjected=false</td>
+        </tr><tr>
+          <td><code>E6-04</code></td>
+          <td>0 用例边界防伪绿（passRate=null 且渲染 NO TESTS (0)，绝不伪造 100% PASS）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">passRate=null, hasNoTestsBadge=true</td>
+        </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" >
+        <summary>
+          <span class="suite-id">E7</span>
+          <span class="suite-title">W7 · 全量 9 个 Skill 静态质量契约与参考库完整性</span>
+          <span class="pill ok">10/10 (100%)</span>
+        </summary>
+        <div class="suite-body">
+          <table class="tbl">
+            <thead><tr><th style="width:125px">用例 ID</th><th>评测项</th><th style="width:76px">状态</th><th style="width:72px">耗时</th><th>实测证据</th></tr></thead>
+            <tbody><tr>
+          <td><code>E7-lily-qa</code></td>
+          <td>Skill 契约核验：lily-qa（手动触发 + 盲测红线 + 低 Token ≤60 行 + 零外部脑图引用）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">lines=37, manual=true, blindRule=true, forbiddenRef=false</td>
+        </tr><tr>
+          <td><code>E7-lily-qa-auto</code></td>
+          <td>Skill 契约核验：lily-qa-auto（手动触发 + 盲测红线 + 低 Token ≤60 行 + 零外部脑图引用）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">lines=33, manual=true, blindRule=true, forbiddenRef=false</td>
+        </tr><tr>
+          <td><code>E7-lily-qa-init</code></td>
+          <td>Skill 契约核验：lily-qa-init（手动触发 + 盲测红线 + 低 Token ≤60 行 + 零外部脑图引用）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">lines=34, manual=true, blindRule=true, forbiddenRef=false</td>
+        </tr><tr>
+          <td><code>E7-lily-qa-plan</code></td>
+          <td>Skill 契约核验：lily-qa-plan（手动触发 + 盲测红线 + 低 Token ≤60 行 + 零外部脑图引用）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">lines=36, manual=true, blindRule=true, forbiddenRef=false</td>
+        </tr><tr>
+          <td><code>E7-lily-qa-gen</code></td>
+          <td>Skill 契约核验：lily-qa-gen（手动触发 + 盲测红线 + 低 Token ≤60 行 + 零外部脑图引用）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">lines=31, manual=true, blindRule=true, forbiddenRef=false</td>
+        </tr><tr>
+          <td><code>E7-lily-qa-run</code></td>
+          <td>Skill 契约核验：lily-qa-run（手动触发 + 盲测红线 + 低 Token ≤60 行 + 零外部脑图引用）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">lines=38, manual=true, blindRule=true, forbiddenRef=false</td>
+        </tr><tr>
+          <td><code>E7-lily-qa-triage</code></td>
+          <td>Skill 契约核验：lily-qa-triage（手动触发 + 盲测红线 + 低 Token ≤60 行 + 零外部脑图引用）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">lines=27, manual=true, blindRule=true, forbiddenRef=false</td>
+        </tr><tr>
+          <td><code>E7-lily-qa-patrol</code></td>
+          <td>Skill 契约核验：lily-qa-patrol（手动触发 + 盲测红线 + 低 Token ≤60 行 + 零外部脑图引用）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">lines=25, manual=true, blindRule=true, forbiddenRef=false</td>
+        </tr><tr>
+          <td><code>E7-lily-qa-audit</code></td>
+          <td>Skill 契约核验：lily-qa-audit（手动触发 + 盲测红线 + 低 Token ≤60 行 + 零外部脑图引用）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">lines=27, manual=true, blindRule=true, forbiddenRef=false</td>
+        </tr><tr>
+          <td><code>E7-REFS-SHA256</code></td>
+          <td>内置参考库（QASkills.sh 6 份 + 5 份规范）SHA-256 与零 frontmatter 校验</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">checked=undefined, mismatches=0</td>
+        </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" >
+        <summary>
+          <span class="suite-id">E8</span>
+          <span class="suite-title">W8 · 异步流程专项评测（staging-ops 发布轮询 / 防重 / 撤回 / 切对象竞态）</span>
+          <span class="pill ok">5/5 (100%)</span>
+        </summary>
+        <div class="suite-body">
+          <table class="tbl">
+            <thead><tr><th style="width:125px">用例 ID</th><th>评测项</th><th style="width:76px">状态</th><th style="width:72px">耗时</th><th>实测证据</th></tr></thead>
+            <tbody><tr>
+          <td><code>E8-ASYNC-01</code></td>
+          <td>异步发布终态收敛（PENDING→RUNNING→SUCCESS 轮询）+ 连点防重复提交锁</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">450ms</td>
+          <td class="muted">terminalStatus=SUCCESS, disabledInflight=true, publishCallsDelta=1 (expect=1)</td>
+        </tr><tr>
+          <td><code>E8-ASYNC-02</code></td>
+          <td>[Mutation] 异步假绿拦截：提交 Toast 成功但后台 FAILED，终态轮询 100% 抓红</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">409ms</td>
+          <td class="muted">submitToast=&quot;任务已提交 #102&quot;, terminalStatus=FAILED, error=&quot;ES index bulk reject: orphan dimension key housing_bolt_old&quot;</td>
+        </tr><tr>
+          <td><code>E8-ASYNC-03</code></td>
+          <td>未发布任务子项撤回状态机（待发布 200→WITHDRAWN，已发布/重复撤回受控 409）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">6ms</td>
+          <td class="muted">unpublished=200/WITHDRAWN, published=409, duplicateWithdraw=409</td>
+        </tr><tr>
+          <td><code>E8-ASYNC-04</code></td>
+          <td>跨编辑器切换对象异步竞态取消（慢请求 A 晚到绝不覆写已切目标 B 的草稿）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">610ms</td>
+          <td class="muted">afterFastB=&quot;SKU-B-ACTIVE-DRAFT&quot;, afterSlowAArrived=&quot;SKU-B-ACTIVE-DRAFT&quot;</td>
+        </tr><tr>
+          <td><code>E8-ASYNC-05</code></td>
+          <td>重定向预览路径契约（剥离 /preview 与 preview_token + 阻断 javascript: 协议）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">1ms</td>
+          <td class="muted">sanitized=&quot;/category/bearings?page=2#top&quot;, jsBlocked=true</td>
+        </tr></tbody>
+          </table>
+        </div>
+      </details>
+<details class="suite-card" >
+        <summary>
+          <span class="suite-id">E9</span>
+          <span class="suite-title">W9 · 用例本身六维质量评估（同步/异步用例评分卡 + lily-ops 16 份真实用例实评）</span>
+          <span class="pill ok">5/5 (100%)</span>
+        </summary>
+        <div class="suite-body">
+          <table class="tbl">
+            <thead><tr><th style="width:125px">用例 ID</th><th>评测项</th><th style="width:76px">状态</th><th style="width:72px">耗时</th><th>实测证据</th></tr></thead>
+            <tbody><tr>
+          <td><code>E9-TC-GOOD-ASYNC</code></td>
+          <td>标杆异步用例（Value 卡 + expect.poll 终态 + 语义定位 + 零硬等）→ 应 ≥90 分 (A)</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">score=100/100 (Grade A), gatePassed=true, dims={&quot;assertionStrength&quot;:25,&quot;stabilityAntiFlake&quot;:20,&quot;asyncFinalStateRigour&quot;:20,&quot;valueTraceability&quot;:15,&quot;isolationAndGuard&quot;:10,&quot;structureAndDensity&quot;:10}</td>
+        </tr><tr>
+          <td><code>E9-TC-BAD-ASYNC-FIRE</code></td>
+          <td>反例：异步只测提交 Toast 假绿（无 expect.poll / 无终态断言）→ 应识别风险并降分 (&lt;75)</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">score=65/100 (Grade C), gatePassed=true, dims={&quot;assertionStrength&quot;:25,&quot;stabilityAntiFlake&quot;:12,&quot;asyncFinalStateRigour&quot;:6,&quot;valueTraceability&quot;:5,&quot;isolationAndGuard&quot;:10,&quot;structureAndDensity&quot;:7}</td>
+        </tr><tr>
+          <td><code>E9-TC-BAD-ASYNC-WAIT</code></td>
+          <td>反例：异步靠 waitForTimeout(5000) 碰运气硬等 → 门禁必拦且低分 (&lt;65)</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">score=55/100 (Grade D), gatePassed=false, dims={&quot;assertionStrength&quot;:25,&quot;stabilityAntiFlake&quot;:8,&quot;asyncFinalStateRigour&quot;:0,&quot;valueTraceability&quot;:5,&quot;isolationAndGuard&quot;:10,&quot;structureAndDensity&quot;:7}</td>
+        </tr><tr>
+          <td><code>E9-TC-BAD-TAUTOLOGY</code></td>
+          <td>反例：永真假绿断言 (&gt;=0 / true===true) → 门禁必拦且低分 (&lt;70)</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">0ms</td>
+          <td class="muted">score=66/100 (Grade C), gatePassed=false, dims={&quot;assertionStrength&quot;:7,&quot;stabilityAntiFlake&quot;:17,&quot;asyncFinalStateRigour&quot;:20,&quot;valueTraceability&quot;:5,&quot;isolationAndGuard&quot;:10,&quot;structureAndDensity&quot;:7}</td>
+        </tr><tr>
+          <td><code>E9-REAL-OPS-16</code></td>
+          <td>真实 lily-ops/e2e/ 全量 16 份用例六维评分（精准区分真实空断言假绿与健康用例）</td>
+          <td><span class="pill ok">PASS</span></td>
+          <td class="mono">5ms</td>
+          <td class="muted">audited=16, avgScore=81/100, gatePass=11/16, grades={&quot;A&quot;:3,&quot;B&quot;:8,&quot;C&quot;:5,&quot;D&quot;:0}, article-edit=69(fail) vs tags=90(pass)</td>
+        </tr></tbody>
+          </table>
+        </div>
+      </details>
+
+    <h2>3. 用例本身六维质量评估：<code>lily-ops/e2e/</code> 16 份真实用例实评</h2>
+    <p class="muted">
+      由 <code>evaluateTestCaseQuality()</code> 按 6 维度打分（断言强度 25 + 抗抖稳定性 20 + 异步终态严谨度 20 + Value 可追溯 15 + 零 LLM/隔离 10 + 结构密度 10 = 100 分）。
+      当前 16 份存量用例均分 <strong>81 / 100</strong>，门禁直接通过 <strong>11/16</strong>，阻断 <strong>5</strong> 份真实含零断言空壳用例的文件。
+    </p>
+    <table class="tbl">
+      <thead><tr><th>真实文件（lily-ops/e2e/）</th><th style="width:90px">六维得分</th><th style="width:95px">评级</th><th style="width:85px">门禁</th><th>检出明细（Error / Warning）</th></tr></thead>
+      <tbody><tr>
+      <td><code>article-edit.spec.ts</code></td>
+      <td><strong>69</strong>/100</td>
+      <td><span class="pill fail">Grade C</span></td>
+      <td><span class="pill fail">BLOCK</span></td>
+      <td class="muted"><b>Errors:</b> POSSIBLE_ASSERTION_FREE_TEST · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>articles-actions.spec.ts</code></td>
+      <td><strong>62</strong>/100</td>
+      <td><span class="pill fail">Grade C</span></td>
+      <td><span class="pill fail">BLOCK</span></td>
+      <td class="muted"><b>Errors:</b> POSSIBLE_ASSERTION_FREE_TEST · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>articles.spec.ts</code></td>
+      <td><strong>69</strong>/100</td>
+      <td><span class="pill fail">Grade C</span></td>
+      <td><span class="pill fail">BLOCK</span></td>
+      <td class="muted"><b>Errors:</b> POSSIBLE_ASSERTION_FREE_TEST · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>articles.unauth.spec.ts</code></td>
+      <td><strong>90</strong>/100</td>
+      <td><span class="pill ok">Grade A</span></td>
+      <td><span class="pill ok">PASS</span></td>
+      <td class="muted">0 errors · Warnings: MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>author-form.spec.ts</code></td>
+      <td><strong>87</strong>/100</td>
+      <td><span class="pill warn">Grade B</span></td>
+      <td><span class="pill ok">PASS</span></td>
+      <td class="muted">0 errors · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>authors.spec.ts</code></td>
+      <td><strong>90</strong>/100</td>
+      <td><span class="pill ok">Grade A</span></td>
+      <td><span class="pill ok">PASS</span></td>
+      <td class="muted">0 errors · Warnings: MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>draft-actions.spec.ts</code></td>
+      <td><strong>62</strong>/100</td>
+      <td><span class="pill fail">Grade C</span></td>
+      <td><span class="pill fail">BLOCK</span></td>
+      <td class="muted"><b>Errors:</b> POSSIBLE_ASSERTION_FREE_TEST · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>drafts.spec.ts</code></td>
+      <td><strong>69</strong>/100</td>
+      <td><span class="pill fail">Grade C</span></td>
+      <td><span class="pill fail">BLOCK</span></td>
+      <td class="muted"><b>Errors:</b> POSSIBLE_ASSERTION_FREE_TEST · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>language-form.spec.ts</code></td>
+      <td><strong>87</strong>/100</td>
+      <td><span class="pill warn">Grade B</span></td>
+      <td><span class="pill ok">PASS</span></td>
+      <td class="muted">0 errors · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>navigation.spec.ts</code></td>
+      <td><strong>87</strong>/100</td>
+      <td><span class="pill warn">Grade B</span></td>
+      <td><span class="pill ok">PASS</span></td>
+      <td class="muted">0 errors · Warnings: MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>settings.spec.ts</code></td>
+      <td><strong>87</strong>/100</td>
+      <td><span class="pill warn">Grade B</span></td>
+      <td><span class="pill ok">PASS</span></td>
+      <td class="muted">0 errors · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>statistics.spec.ts</code></td>
+      <td><strong>87</strong>/100</td>
+      <td><span class="pill warn">Grade B</span></td>
+      <td><span class="pill ok">PASS</span></td>
+      <td class="muted">0 errors · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>tag-form.spec.ts</code></td>
+      <td><strong>87</strong>/100</td>
+      <td><span class="pill warn">Grade B</span></td>
+      <td><span class="pill ok">PASS</span></td>
+      <td class="muted">0 errors · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>tags-actions.spec.ts</code></td>
+      <td><strong>87</strong>/100</td>
+      <td><span class="pill warn">Grade B</span></td>
+      <td><span class="pill ok">PASS</span></td>
+      <td class="muted">0 errors · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>tags.spec.ts</code></td>
+      <td><strong>90</strong>/100</td>
+      <td><span class="pill ok">Grade A</span></td>
+      <td><span class="pill ok">PASS</span></td>
+      <td class="muted">0 errors · Warnings: MISSING_VALUE_CARD</td>
+    </tr><tr>
+      <td><code>tech-ops.spec.ts</code></td>
+      <td><strong>87</strong>/100</td>
+      <td><span class="pill warn">Grade B</span></td>
+      <td><span class="pill ok">PASS</span></td>
+      <td class="muted">0 errors · Warnings: CONDITIONAL_SKIP_GUARD, MISSING_VALUE_CARD</td>
+    </tr></tbody>
+    </table>
+
+    <h2>4. 一键本地 / CI 复现评测</h2>
+    <div class="terminal">
+# 1) 运行全部 14 条底层单元与契约测试<br>
+npm run lily:test<br><br>
+# 2) 运行全流程 9 套件评测（默认含 LIVE staging-ops.lilybearing.com + 10 项故障注入 + 异步状态机 + 用例六维打分）<br>
+npm run lily:eval<br><br>
+# 3) 离线 CI 模式（跳过外网请求，仅跑确定性 + 本地 Chromium 故障注入与异步状态机）<br>
+node lily/eval/run-eval.mjs --no-live<br><br>
+# 4) 重算 Skill A/B 行为基准并刷新可视化 HTML 报告<br>
+node lily/eval/grade-behavioral.mjs && node lily/eval/report-html.mjs
+    </div>
+  </div>
+</body>
+</html>

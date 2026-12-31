@@ -1,0 +1,21 @@
+name = "qa-media-store"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# 复制本文件为 wrangler.toml；如需绑定自定义域名，取消注释并填入你的域名：
+# routes = [
+#   { pattern = "qa-media.example.com", custom_domain = true }
+# ]
+
+[vars]
+# 所有 QA 录屏/截图严格隔离在 R2 的独立目录下（不会读写该目录外的任何对象）
+QA_MEDIA_PREFIX = "qa-videos"
+DEFAULT_TTL_DAYS = "30"
+MAX_TTL_DAYS = "90"
+# 若绑定自定义域名，取消下方注释使返回的签名链接使用自定义域名：
+# PUBLIC_BASE_URL = "https://qa-media.example.com"
+
+# 推荐新建独立私有 R2 桶；部署前请替换为你的真实 R2 桶名
+[[r2_buckets]]
+binding = "QA_MEDIA_BUCKET"
+bucket_name = "<REPLACE_WITH_YOUR_R2_BUCKET_NAME>"

@@ -1,0 +1,14 @@
+name = "qa-amp-otp-receiver"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# 仅接收来自可信发件域名/邮箱的 AMP 验证码邮件（逗号分隔，留空则不限制）
+ALLOWED_SENDER_DOMAINS = "lily-bearing.com,lilybearing.com"
+# 校验邮件 SPF/DKIM/DMARC 认证头（生产建议保持 true）
+REQUIRE_EMAIL_AUTH = "true"
+
+# 复制本文件为 wrangler.toml，执行 `npx wrangler kv namespace create QA_OTP_KV` 后填入真实 id：
+[[kv_namespaces]]
+binding = "QA_OTP_KV"
+id = "<REPLACE_WITH_YOUR_QA_OTP_KV_NAMESPACE_ID>"
