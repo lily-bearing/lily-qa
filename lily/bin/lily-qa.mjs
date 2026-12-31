@@ -198,6 +198,7 @@ async function main() {
         mediaUploadUrl: strFlag('media-url'),
         mediaPrefix: strFlag('media-prefix'),
         mediaTtlDays: ttlVal,
+        omitLocalUploadedVideos: Boolean(flags['omit-local-videos']),
       });
       break;
     }

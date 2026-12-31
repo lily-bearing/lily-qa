@@ -1,5 +1,11 @@
 import crypto from 'node:crypto';
 
+export function sanitizeLocalPaths(text) {
+  return String(text || '')
+    .replace(/(?:file:\/\/)?\/(?:Users|home)\/[^/\s"'`<>|]+\//g, '~/')
+    .replace(/[A-Za-z]:\\Users\\[^\\\s"'`<>|]+\\/g, '~\\');
+}
+
 export function normalizeFailureMessage(message) {
   return String(message || '')
     .replace(/\x1b\[[0-9;]*m/g, '') // strip ANSI
@@ -557,13 +563,13 @@ export function aggregateFailuresByFingerprint(tests) {
         suggestedCategory,
         count: 1,
         title: t.title,
-        normalizedMessage: normalizeFailureMessage(t.message || t.title),
-        message: String(t.message || '').slice(0, 600),
-        stackExcerpt: String(t.stack || '').slice(0, 400),
+        normalizedMessage: sanitizeLocalPaths(normalizeFailureMessage(t.message || t.title)),
+        message: sanitizeLocalPaths(String(t.message || '')).slice(0, 600),
+        stackExcerpt: sanitizeLocalPaths(String(t.stack || '')).slice(0, 400),
         sampleUrls: initialUrls,
         reproSteps: [...(t.reproSteps || [])].slice(0, 12),
         tests: [t.title],
-        file: t.file,
+        file: sanitizeLocalPaths(t.file),
         videos: [...(t.videos || [])].slice(0, 3),
         screenshots: [...(t.screenshots || [])].slice(0, 3),
         traces: [...(t.traces || [])].slice(0, 2),

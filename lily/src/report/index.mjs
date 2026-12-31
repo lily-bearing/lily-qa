@@ -3,7 +3,7 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import process from 'node:process';
-import { aggregateFailuresByFingerprint, extractPlaywrightResults, extractQaWarnings, suggestFailureCategory } from './fingerprint.mjs';
+import { aggregateFailuresByFingerprint, extractPlaywrightResults, extractQaWarnings, sanitizeLocalPaths, suggestFailureCategory } from './fingerprint.mjs';
 import { formatHumanDiagnosis, formatShortError, renderReportHtml } from './renderer.mjs';
 import { renderMindmap } from '../mindmap/index.mjs';
 import { buildRemoteMediaKey, transcodeWebmToMp4, uploadMediaFile } from './media-upload.mjs';
@@ -36,6 +36,7 @@ export async function buildQaReport({
   mediaUploadSecret = process.env.QA_MEDIA_SECRET || '',
   mediaPrefix = process.env.QA_MEDIA_PREFIX || 'qa-videos',
   mediaTtlDays = Number(process.env.QA_MEDIA_TTL_DAYS || 30),
+  omitLocalUploadedVideos = false,
   mediaFetch = fetch,
 } = {}) {
   const pwJson = typeof input === 'string' ? JSON.parse(await fs.readFile(input, 'utf8')) : input;
@@ -79,7 +80,9 @@ export async function buildQaReport({
   }
 
   // Copy existing video/screenshot/trace attachments into self-contained <outDir>/media/
+  // Clear stale files from previous runs so <outDir>/media/ stays lean and publishable
   const mediaDir = path.join(absOut, 'media');
+  await fs.rm(mediaDir, { recursive: true, force: true });
   const stagedPromises = new Map();
   const uploadPromises = new Map();
   const uploadedSuccessKeys = new Set();
@@ -177,10 +180,12 @@ export async function buildQaReport({
       remote = await ensureUploaded(staged);
     }
 
+    const { path: _localAbsPath, ...safeItem } = item;
+    const dropLocal = Boolean(omitLocalUploadedVideos && isVideo && remote?.remoteUrl);
     return {
-      ...item,
+      ...safeItem,
       contentType: staged.contentType,
-      relPath: staged.relPath,
+      relPath: dropLocal ? null : staged.relPath,
       exists: true,
       ...(remote || {}),
     };
@@ -236,14 +241,14 @@ export async function buildQaReport({
         if (!firstVideo) firstVideo = rec;
       }
     }
-    const fullCleanMessage = isFailed ? String(t.message || '').replace(/\u001b\[[0-9;]*m/g, '') : '';
+    const fullCleanMessage = isFailed ? sanitizeLocalPaths(String(t.message || '').replace(/\u001b\[[0-9;]*m/g, '')) : '';
     const testCategory = isFailed ? suggestFailureCategory({ message: fullCleanMessage, errorCode: t.errorCode }) : '';
     return {
       localRecs,
       entry: {
         id: `t-${i + 1}`,
         title: t.title || `Test #${i + 1}`,
-        file: t.file || '',
+        file: sanitizeLocalPaths(t.file || ''),
         status: t.status || 'unknown',
         durationMs: Number(t.durationMs || t.duration || 0),
         url: t.url || '',
@@ -254,6 +259,15 @@ export async function buildQaReport({
       },
     };
   });
+
+  if (omitLocalUploadedVideos) {
+    for (const stagedP of stagedPromises.values()) {
+      const staged = await stagedP;
+      if (staged?.absPath && uploadedSuccessKeys.has(staged.absPath)) {
+        await fs.rm(staged.absPath, { force: true }).catch(() => {});
+      }
+    }
+  }
 
   const recordings = [];
   const testEntries = [];
