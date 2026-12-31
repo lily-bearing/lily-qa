@@ -28,7 +28,8 @@ async function paintFrames(page, durationMs) {
 }
 
 /**
- * Render/update a crisp bottom-docked browser URL bar + action badge inside the viewport.
+ * Render/update a crisp top-docked browser URL bar + action badge inside the viewport.
+ * Docked at TOP (not bottom) so native <video controls> playback bars never cover it in fullscreen!
  */
 export async function updateQaHud(
   page,
@@ -43,20 +44,20 @@ export async function updateQaHud(
           bar.setAttribute(attr, 'bar');
           bar.style.cssText = [
             'position:fixed',
-            'left:12px',
-            'right:12px',
-            'bottom:12px',
+            'left:8px',
+            'right:8px',
+            'top:8px',
             'z-index:2147483647',
             'pointer-events:none',
             'display:flex',
             'align-items:center',
-            'gap:10px',
-            'padding:8px 14px',
-            'border-radius:10px',
-            'font:600 13px/1.35 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace',
-            'box-shadow:0 8px 28px rgba(15,23,42,0.32)',
+            'gap:8px',
+            'padding:6px 12px',
+            'border-radius:9px',
+            'font:600 12.5px/1.35 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace',
+            'box-shadow:0 6px 22px rgba(15,23,42,0.30)',
             'backdrop-filter:blur(8px)',
-            'border:1.5px solid rgba(255,255,255,0.18)',
+            'border:1.5px solid rgba(255,255,255,0.20)',
             'color:#f8fafc',
           ].join(';');
           document.documentElement.appendChild(bar);
@@ -113,10 +114,339 @@ function logQaStep(step) {
 }
 
 /**
- * Attach automatic HUD URL updates on main-frame document responses so every navigation
- * immediately displays the real URL + HTTP status inside the recorded MP4 video.
+ * Install a persistent human-like virtual mouse pointer + click ripple + action toast
+ * via Playwright `page.addInitScript` so every click/move/input across navigations is
+ * clearly visible in headless MP4 recordings without affecting layout or event delivery.
+ */
+export function installVirtualCursor(page) {
+  if (page.__lilyQaCursorInstalled) return;
+  page.__lilyQaCursorInstalled = true;
+
+  page
+    .addInitScript((attr) => {
+      if (window.__lilyQaCursorBooted) return;
+      window.__lilyQaCursorBooted = true;
+
+      let cursorEl = null;
+      let toastEl = null;
+      let toastTimer = null;
+      let lastRippleAt = 0;
+      let sbTrackEl = null;
+      let sbThumbEl = null;
+      let sbBadgeEl = null;
+      let sbActiveTimer = null;
+
+      function ensureNodes() {
+        const root = document.documentElement;
+        if (!root) return false;
+        if (!document.getElementById('lily-qa-cursor-style')) {
+          const style = document.createElement('style');
+          style.id = 'lily-qa-cursor-style';
+          style.setAttribute(attr, 'style');
+          style.textContent = `
+            @keyframes lilyQaRippleOut {
+              0% { transform: translate(-50%, -50%) scale(0.25); opacity: 0.95; }
+              70% { opacity: 0.65; }
+              100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+            }
+            @keyframes lilyQaDotFade {
+              0% { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
+              100% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
+            }
+          `;
+          root.appendChild(style);
+        }
+        if (!sbTrackEl || !sbTrackEl.isConnected) {
+          sbTrackEl = document.createElement('div');
+          sbTrackEl.setAttribute(attr, 'scrollbar');
+          sbTrackEl.style.cssText = [
+            'position:fixed',
+            'right:3px',
+            'top:50px',
+            'bottom:12px',
+            'width:9px',
+            'border-radius:999px',
+            'background:rgba(15,23,42,0.16)',
+            'border:1px solid rgba(255,255,255,0.45)',
+            'z-index:2147483645',
+            'pointer-events:none',
+            'opacity:0',
+            'transition:opacity 140ms ease',
+          ].join(';');
+          sbThumbEl = document.createElement('div');
+          sbThumbEl.setAttribute(attr, 'scrollbar-thumb');
+          sbThumbEl.style.cssText = [
+            'position:absolute',
+            'left:1px',
+            'right:1px',
+            'top:0',
+            'height:36px',
+            'border-radius:999px',
+            'background:rgba(15,41,66,0.72)',
+            'box-shadow:0 1px 4px rgba(0,0,0,0.28)',
+            'transition:background 140ms ease',
+          ].join(';');
+          sbBadgeEl = document.createElement('div');
+          sbBadgeEl.setAttribute(attr, 'scrollbar-pct');
+          sbBadgeEl.style.cssText = [
+            'position:absolute',
+            'right:14px',
+            'top:50%',
+            'transform:translateY(-50%)',
+            'padding:2px 6px',
+            'border-radius:4px',
+            'background:rgba(15,41,66,0.88)',
+            'color:#ffffff',
+            'font:700 10.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace',
+            'white-space:nowrap',
+            'opacity:0',
+            'transition:opacity 140ms ease',
+          ].join(';');
+          sbThumbEl.appendChild(sbBadgeEl);
+          sbTrackEl.appendChild(sbThumbEl);
+          root.appendChild(sbTrackEl);
+        }
+        if (!cursorEl || !cursorEl.isConnected) {
+          cursorEl = document.createElement('div');
+          cursorEl.setAttribute(attr, 'pointer');
+          cursorEl.style.cssText = [
+            'position:fixed',
+            'left:0',
+            'top:0',
+            'width:28px',
+            'height:28px',
+            'z-index:2147483647',
+            'pointer-events:none',
+            'opacity:0',
+            'transform:translate3d(-100px,-100px,0)',
+            'transition:transform 45ms linear, opacity 120ms ease',
+            'filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45))',
+          ].join(';');
+          cursorEl.innerHTML =
+            '<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<path d="M4 3L11.5 24.5L14.8 16.3L23 13.2L4 3Z" fill="#111827" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>' +
+            '</svg>';
+          root.appendChild(cursorEl);
+        }
+        if (!toastEl || !toastEl.isConnected) {
+          toastEl = document.createElement('div');
+          toastEl.setAttribute(attr, 'click-toast');
+          toastEl.style.cssText = [
+            'position:fixed',
+            'left:0',
+            'top:0',
+            'z-index:2147483647',
+            'pointer-events:none',
+            'opacity:0',
+            'max-width:240px',
+            'overflow:hidden',
+            'text-overflow:ellipsis',
+            'white-space:nowrap',
+            'padding:4px 9px',
+            'border-radius:6px',
+            'background:rgba(220,38,38,0.92)',
+            'color:#ffffff',
+            'font:700 12px/1.3 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif',
+            'box-shadow:0 4px 14px rgba(0,0,0,0.28)',
+            'transition:opacity 160ms ease',
+          ].join(';');
+          root.appendChild(toastEl);
+        }
+        return true;
+      }
+
+      function movePointer(x, y, pressed = false) {
+        if (!Number.isFinite(x) || !Number.isFinite(y) || (x <= 0 && y <= 0)) return;
+        if (!ensureNodes()) return;
+        const cx = Math.max(0, Math.min(window.innerWidth - 4, x));
+        const cy = Math.max(0, Math.min(window.innerHeight - 4, y));
+        cursorEl.style.opacity = '1';
+        cursorEl.style.transform = `translate3d(${cx}px,${cy}px,0) scale(${pressed ? 0.84 : 1})`;
+      }
+
+      function showToast(x, y, text, bg = 'rgba(220,38,38,0.92)') {
+        if (!text || !ensureNodes()) return;
+        const left = Math.max(8, Math.min(window.innerWidth - 220, x + 16));
+        const top = Math.max(52, Math.min(window.innerHeight - 44, y + 18));
+        toastEl.style.left = `${left}px`;
+        toastEl.style.top = `${top}px`;
+        toastEl.style.background = bg;
+        toastEl.textContent = text;
+        toastEl.style.opacity = '1';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          if (toastEl) toastEl.style.opacity = '0';
+        }, 950);
+      }
+
+      function spawnRipple(x, y, color = '#ef4444') {
+        if (!ensureNodes()) return;
+        const now = performance.now();
+        if (now - lastRippleAt < 90) return;
+        lastRippleAt = now;
+
+        const cx = Math.max(4, Math.min(window.innerWidth - 4, x));
+        const cy = Math.max(4, Math.min(window.innerHeight - 4, y));
+
+        const ring = document.createElement('div');
+        ring.setAttribute(attr, 'ripple');
+        ring.style.cssText = [
+          'position:fixed',
+          `left:${cx}px`,
+          `top:${cy}px`,
+          'width:30px',
+          'height:30px',
+          'border-radius:50%',
+          `border:3.5px solid ${color}`,
+          'background:rgba(239,68,68,0.18)',
+          'z-index:2147483646',
+          'pointer-events:none',
+          'animation:lilyQaRippleOut 650ms ease-out forwards',
+        ].join(';');
+        document.documentElement.appendChild(ring);
+
+        const dot = document.createElement('div');
+        dot.setAttribute(attr, 'ripple-dot');
+        dot.style.cssText = [
+          'position:fixed',
+          `left:${cx}px`,
+          `top:${cy}px`,
+          'width:12px',
+          'height:12px',
+          'border-radius:50%',
+          `background:${color}`,
+          'border:2px solid #ffffff',
+          'z-index:2147483646',
+          'pointer-events:none',
+          'animation:lilyQaDotFade 500ms ease-out forwards',
+        ].join(';');
+        document.documentElement.appendChild(dot);
+
+        setTimeout(() => {
+          ring.remove();
+          dot.remove();
+        }, 700);
+      }
+
+      function describeTarget(target) {
+        if (!target || target.nodeType !== 1) return '';
+        const interactive = target.closest?.('a, button, [role="button"], input, select, textarea') || target;
+        const txt = (
+          interactive.getAttribute?.('aria-label') ||
+          interactive.innerText ||
+          interactive.getAttribute?.('placeholder') ||
+          interactive.getAttribute?.('title') ||
+          ''
+        )
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 26);
+        return txt;
+      }
+
+      function updateScrollbar(scrollingNow = false) {
+        if (!ensureNodes() || !sbTrackEl || !sbThumbEl) return;
+        const scroller = document.scrollingElement || document.documentElement || document.body;
+        const docH = Math.max(scroller?.scrollHeight || 0, document.documentElement?.scrollHeight || 0);
+        const winH = window.innerHeight || 1;
+        const maxScroll = Math.max(0, docH - winH);
+        if (maxScroll <= 10) {
+          sbTrackEl.style.opacity = '0';
+          return;
+        }
+        sbTrackEl.style.opacity = '1';
+        const trackH = sbTrackEl.clientHeight || Math.max(80, winH - 62);
+        const thumbH = Math.max(30, Math.min(trackH * 0.8, Math.round((winH / docH) * trackH)));
+        const scrollTop = window.scrollY || scroller?.scrollTop || 0;
+        const ratio = Math.max(0, Math.min(1, scrollTop / maxScroll));
+        const thumbTop = Math.round(ratio * (trackH - thumbH));
+        sbThumbEl.style.height = `${thumbH}px`;
+        sbThumbEl.style.top = `${thumbTop}px`;
+        if (scrollingNow) {
+          sbThumbEl.style.background = '#2563eb';
+          if (sbBadgeEl) {
+            sbBadgeEl.textContent = `${Math.round(ratio * 100)}%`;
+            sbBadgeEl.style.opacity = '1';
+          }
+          if (sbActiveTimer) clearTimeout(sbActiveTimer);
+          sbActiveTimer = setTimeout(() => {
+            if (sbThumbEl) sbThumbEl.style.background = 'rgba(15,41,66,0.72)';
+            if (sbBadgeEl) sbBadgeEl.style.opacity = '0';
+          }, 500);
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', () => updateScrollbar(false), { passive: true });
+      window.addEventListener('load', () => updateScrollbar(false), { passive: true });
+      window.addEventListener('resize', () => updateScrollbar(false), { passive: true });
+      window.addEventListener('scroll', () => updateScrollbar(true), { passive: true });
+
+      document.addEventListener(
+        'pointermove',
+        (e) => movePointer(e.clientX, e.clientY, false),
+        { capture: true, passive: true },
+      );
+      document.addEventListener(
+        'mousemove',
+        (e) => movePointer(e.clientX, e.clientY, false),
+        { capture: true, passive: true },
+      );
+      document.addEventListener(
+        'pointerdown',
+        (e) => {
+          movePointer(e.clientX, e.clientY, true);
+          spawnRipple(e.clientX, e.clientY);
+          const lbl = describeTarget(e.target);
+          showToast(e.clientX, e.clientY, lbl ? `🖱️ 点击「${lbl}」` : '🖱️ 点击');
+        },
+        { capture: true, passive: true },
+      );
+      document.addEventListener(
+        'pointerup',
+        (e) => movePointer(e.clientX, e.clientY, false),
+        { capture: true, passive: true },
+      );
+      document.addEventListener(
+        'click',
+        (e) => {
+          let x = e.clientX;
+          let y = e.clientY;
+          if ((!x && !y) && e.target?.getBoundingClientRect) {
+            const r = e.target.getBoundingClientRect();
+            x = r.left + r.width / 2;
+            y = r.top + r.height / 2;
+          }
+          movePointer(x, y, false);
+          spawnRipple(x, y);
+        },
+        { capture: true, passive: true },
+      );
+      document.addEventListener(
+        'focusin',
+        (e) => {
+          const el = e.target;
+          if (!el || !el.matches?.('input, textarea, select')) return;
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return;
+          const x = r.left + Math.min(r.width * 0.5, 80);
+          const y = r.top + r.height / 2;
+          movePointer(x, y, false);
+          spawnRipple(x, y, '#2563eb');
+          const lbl = describeTarget(el);
+          showToast(x, y, lbl ? `⌨️ 输入「${lbl}」` : '⌨️ 输入', 'rgba(37,99,235,0.92)');
+        },
+        { capture: true, passive: true },
+      );
+    }, HUD_ATTR)
+    .catch(() => {});
+}
+
+/**
+ * Attach automatic HUD URL updates & human-like virtual cursor on main-frame navigations
+ * so every navigation and click is immediately visible in the recorded MP4 video.
  */
 export function attachQaHudListener(page) {
+  installVirtualCursor(page);
   page.on('response', (res) => {
     if (res.request().isNavigationRequest() && res.request().frame() === page.mainFrame()) {
       const status = res.status();
@@ -132,43 +462,64 @@ export function attachQaHudListener(page) {
 }
 
 /**
- * Smoothly scroll through key stops so lazy images trigger AND human reviewers
- * visibly see the page scroll in the MP4 replay.
+ * Smoothly scroll through key stops with human-like eased glide (never sudden instant jumps)
+ * so lazy images trigger AND human reviewers visibly watch the page & scrollbar glide in MP4.
  */
-export async function smoothScrollForVideo(page, stops = [0.35, 0.7, 1, 0], { pauseMs = 350 } = {}) {
+export async function smoothScrollForVideo(page, stops = [0.35, 0.7, 1, 0], { pauseMs = 320, glideMs = 420 } = {}) {
   logQaStep({
     action: 'scroll',
     url: page.url(),
     detail: stops.map((s) => `${Math.round(s * 100)}%`).join(' → '),
   });
   for (const ratio of stops) {
-    await page.evaluate(async (r) => {
-      const scroller = document.scrollingElement || document.documentElement || document.body;
-      const maxY = Math.max(0, (scroller?.scrollHeight || 0) - window.innerHeight);
-      const targetY = Math.round(maxY * r);
-      window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
-      if (scroller) scroller.scrollTop = targetY;
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const pendingImgs = Array.from(document.querySelectorAll('img')).filter((img) => {
-        const rect = img.getBoundingClientRect();
-        return rect.bottom >= -150 && rect.top <= window.innerHeight + 150 && !img.complete;
-      });
-      if (pendingImgs.length > 0) {
-        await Promise.race([
-          Promise.all(
-            pendingImgs.map(
-              (img) =>
-                new Promise((done) => {
-                  img.addEventListener('load', done, { once: true });
-                  img.addEventListener('error', done, { once: true });
-                }),
-            ),
-          ),
-          new Promise((done) => setTimeout(done, 1200)),
-        ]);
-      }
-    }, ratio);
     await updateQaHud(page, { action: `📜 滚屏巡检 ${Math.round(ratio * 100)}%` });
+    await page.evaluate(
+      async ({ r, dur }) => {
+        const scroller = document.scrollingElement || document.documentElement || document.body;
+        const maxY = Math.max(0, (scroller?.scrollHeight || 0) - window.innerHeight);
+        const startY = window.scrollY || scroller?.scrollTop || 0;
+        const targetY = Math.round(maxY * r);
+        const delta = targetY - startY;
+        if (Math.abs(delta) > 4 && dur > 0) {
+          const t0 = performance.now();
+          await new Promise((resolve) => {
+            function step(now) {
+              const p = Math.min(1, (now - t0) / dur);
+              const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+              const y = Math.round(startY + delta * eased);
+              window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+              if (scroller) scroller.scrollTop = y;
+              if (p < 1) requestAnimationFrame(step);
+              else resolve();
+            }
+            requestAnimationFrame(step);
+          });
+        } else {
+          window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+          if (scroller) scroller.scrollTop = targetY;
+        }
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const pendingImgs = Array.from(document.querySelectorAll('img')).filter((img) => {
+          const rect = img.getBoundingClientRect();
+          return rect.bottom >= -150 && rect.top <= window.innerHeight + 150 && !img.complete;
+        });
+        if (pendingImgs.length > 0) {
+          await Promise.race([
+            Promise.all(
+              pendingImgs.map(
+                (img) =>
+                  new Promise((done) => {
+                    img.addEventListener('load', done, { once: true });
+                    img.addEventListener('error', done, { once: true });
+                  }),
+              ),
+            ),
+            new Promise((done) => setTimeout(done, 1200)),
+          ]);
+        }
+      },
+      { r: ratio, dur: glideMs },
+    );
     await paintFrames(page, pauseMs);
   }
 }
@@ -194,7 +545,7 @@ export async function visualHighlightAndClickLink(
   }
 
   const found = await page.evaluate(
-    ({ attr, pathToMatch, fullTargetArg, prefix }) => {
+    async ({ attr, pathToMatch, fullTargetArg, prefix }) => {
       // Remove any previous highlight markers
       document.querySelectorAll(`[${attr}="callout"], [${attr}="cursor"]`).forEach((el) => el.remove());
 
@@ -210,7 +561,30 @@ export async function visualHighlightAndClickLink(
             continue;
           }
           a.setAttribute('data-qa-click-target', '1');
-          a.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+          // Smooth eased scroll to target element instead of abrupt jump
+          const scroller = document.scrollingElement || document.documentElement || document.body;
+          const startY = window.scrollY || scroller?.scrollTop || 0;
+          const maxY = Math.max(0, (scroller?.scrollHeight || 0) - window.innerHeight);
+          const desiredY = Math.max(0, Math.min(maxY, Math.round(startY + rect.top - window.innerHeight * 0.45)));
+          const delta = desiredY - startY;
+          if (Math.abs(delta) > 8) {
+            const t0 = performance.now();
+            const dur = 420;
+            await new Promise((resolve) => {
+              function step(now) {
+                const p = Math.min(1, (now - t0) / dur);
+                const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+                const y = Math.round(startY + delta * eased);
+                window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+                if (scroller) scroller.scrollTop = y;
+                if (p < 1) requestAnimationFrame(step);
+                else resolve();
+              }
+              requestAnimationFrame(step);
+            });
+          } else {
+            a.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+          }
 
           const afterRect = a.getBoundingClientRect();
           // Draw floating red highlight frame (does not alter layout!)
@@ -303,6 +677,12 @@ export async function visualHighlightAndClickLink(
     action: `🖱️ 准备点击「${found.text || targetPath}」→ ${targetPath}`,
     tone: 'warn',
   });
+  // Smoothly glide the real mouse pointer onto the target link so humans see mouse travel + click ripple
+  if (found.cx > 0 && found.cy > 0) {
+    const vp = page.viewportSize() || { width: 1440, height: 900 };
+    await page.mouse.move(Math.round(vp.width * 0.5), Math.round(vp.height * 0.25), { steps: 3 }).catch(() => {});
+    await page.mouse.move(Math.round(found.cx), Math.round(found.cy), { steps: 14 }).catch(() => {});
+  }
   await paintFrames(page, holdBeforeClickMs);
 
   const beforeClickUrl = page.url();

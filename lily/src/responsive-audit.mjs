@@ -505,8 +505,29 @@ export async function auditPageWithScroll(page, options = {}) {
 
   for (const pct of scrollStops) {
     await page.evaluate(async (ratio) => {
-      const maxY = Math.max(0, (document.documentElement?.scrollHeight || document.body?.scrollHeight || 0) - window.innerHeight);
-      window.scrollTo({ top: Math.round(maxY * ratio), left: 0, behavior: 'instant' });
+      const scroller = document.scrollingElement || document.documentElement || document.body;
+      const maxY = Math.max(0, (scroller?.scrollHeight || 0) - window.innerHeight);
+      const startY = window.scrollY || scroller?.scrollTop || 0;
+      const targetY = Math.round(maxY * ratio);
+      const delta = targetY - startY;
+      if (Math.abs(delta) > 8) {
+        const t0 = performance.now();
+        const dur = 380;
+        await new Promise((resolve) => {
+          function step(now) {
+            const p = Math.min(1, (now - t0) / dur);
+            const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+            const y = Math.round(startY + delta * eased);
+            window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+            if (scroller) scroller.scrollTop = y;
+            if (p < 1) requestAnimationFrame(step);
+            else resolve();
+          }
+          requestAnimationFrame(step);
+        });
+      } else {
+        window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+      }
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       // Trigger & settle any newly visible lazy images (bounded wait via Promise.race, no arbitrary sleep)
       const visibleImgs = Array.from(document.querySelectorAll('img')).filter((img) => {
@@ -569,7 +590,30 @@ export async function auditPageWithScroll(page, options = {}) {
               }) || candidates[0] || null;
           }
           if (target) {
-            target.scrollIntoView({ block: 'center', inline: 'end', behavior: 'instant' });
+            const scroller = document.scrollingElement || document.documentElement || document.body;
+            const startY = window.scrollY || scroller?.scrollTop || 0;
+            const tr = target.getBoundingClientRect();
+            const maxY = Math.max(0, (scroller?.scrollHeight || 0) - window.innerHeight);
+            const desiredY = Math.max(0, Math.min(maxY, Math.round(startY + tr.top - window.innerHeight * 0.45)));
+            const delta = desiredY - startY;
+            if (Math.abs(delta) > 8) {
+              const t0 = performance.now();
+              const dur = 360;
+              await new Promise((resolve) => {
+                function step(now) {
+                  const p = Math.min(1, (now - t0) / dur);
+                  const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+                  const y = Math.round(startY + delta * eased);
+                  window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+                  if (scroller) scroller.scrollTop = y;
+                  if (p < 1) requestAnimationFrame(step);
+                  else resolve();
+                }
+                requestAnimationFrame(step);
+              });
+            } else {
+              target.scrollIntoView({ block: 'center', inline: 'end', behavior: 'instant' });
+            }
             await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
             const r = target.getBoundingClientRect();
             document.querySelectorAll('[data-lily-qa-hud="issue"]').forEach((e) => e.remove());
