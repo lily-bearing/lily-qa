@@ -347,7 +347,11 @@ export function installVirtualCursor(page) {
       function updateScrollbar(scrollingNow = false) {
         if (!ensureNodes() || !sbTrackEl || !sbThumbEl) return;
         const scroller = document.scrollingElement || document.documentElement || document.body;
-        const docH = Math.max(scroller?.scrollHeight || 0, document.documentElement?.scrollHeight || 0);
+        const docH = Math.max(
+          scroller?.scrollHeight || 0,
+          document.documentElement?.scrollHeight || 0,
+          document.body?.scrollHeight || 0,
+        );
         const winH = window.innerHeight || 1;
         const maxScroll = Math.max(0, docH - winH);
         if (maxScroll <= 10) {
@@ -357,7 +361,7 @@ export function installVirtualCursor(page) {
         sbTrackEl.style.opacity = '1';
         const trackH = sbTrackEl.clientHeight || Math.max(80, winH - 62);
         const thumbH = Math.max(30, Math.min(trackH * 0.8, Math.round((winH / docH) * trackH)));
-        const scrollTop = window.scrollY || scroller?.scrollTop || 0;
+        const scrollTop = window.scrollY || scroller?.scrollTop || document.documentElement?.scrollTop || document.body?.scrollTop || 0;
         const ratio = Math.max(0, Math.min(1, scrollTop / maxScroll));
         const thumbTop = Math.round(ratio * (trackH - thumbH));
         sbThumbEl.style.height = `${thumbH}px`;
@@ -376,10 +380,16 @@ export function installVirtualCursor(page) {
         }
       }
 
-      window.addEventListener('DOMContentLoaded', () => updateScrollbar(false), { passive: true });
+      window.addEventListener('DOMContentLoaded', () => {
+        updateScrollbar(false);
+        if (typeof ResizeObserver === 'function' && document.body) {
+          const ro = new ResizeObserver(() => updateScrollbar(false));
+          ro.observe(document.body);
+        }
+      }, { passive: true });
       window.addEventListener('load', () => updateScrollbar(false), { passive: true });
       window.addEventListener('resize', () => updateScrollbar(false), { passive: true });
-      window.addEventListener('scroll', () => updateScrollbar(true), { passive: true });
+      window.addEventListener('scroll', () => updateScrollbar(true), { capture: true, passive: true });
 
       document.addEventListener(
         'pointermove',
@@ -447,17 +457,26 @@ export function installVirtualCursor(page) {
  */
 export function attachQaHudListener(page) {
   installVirtualCursor(page);
+  let lastNav = { url: '', status: null };
   page.on('response', (res) => {
     if (res.request().isNavigationRequest() && res.request().frame() === page.mainFrame()) {
       const status = res.status();
       const url = res.url();
+      lastNav = { url, status };
       logQaStep({ action: 'goto', url, status });
-      const tone = status >= 400 ? 'error' : 'info';
-      page
-        .waitForLoadState('domcontentloaded', { timeout: 5000 })
-        .then(() => updateQaHud(page, { url, status, tone, action: status >= 400 ? `❌ 页面异常 (${status})` : '页面已加载' }))
-        .catch(() => {});
     }
+  });
+  page.on('domcontentloaded', () => {
+    const url = page.url() || lastNav.url;
+    if (!url || url === 'about:blank') return;
+    const status = lastNav.status;
+    const tone = typeof status === 'number' && status >= 400 ? 'error' : 'info';
+    updateQaHud(page, {
+      url,
+      status,
+      tone,
+      action: typeof status === 'number' && status >= 400 ? `❌ 页面异常 (${status})` : '页面已加载',
+    }).catch(() => {});
   });
 }
 
