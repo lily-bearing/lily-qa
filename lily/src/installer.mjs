@@ -40,8 +40,9 @@ export function resolveUserHome(overrideUserHome) {
 
 export function resolveQaHome(overrideQaHome, userHome) {
   if (overrideQaHome) return path.resolve(overrideQaHome);
+  if (userHome) return path.join(path.resolve(userHome), '.lily-qa');
   if (process.env.LILY_QA_HOME) return path.resolve(process.env.LILY_QA_HOME);
-  return path.join(resolveUserHome(userHome), '.lily-qa');
+  return path.join(resolveUserHome(), '.lily-qa');
 }
 
 export function assertSafeSkillTarget(targetPath, skillName) {
@@ -363,7 +364,7 @@ export async function installLilyQa(options = {}) {
       if (check.exists && check.owned && check.isSymlink) {
         await fs.unlink(physicalTarget);
       }
-      await fs.symlink(plan.sourcePath, physicalTarget);
+      await fs.symlink(plan.sourcePath, physicalTarget, process.platform === 'win32' ? 'junction' : 'dir');
       installedTargets.push(physicalTarget);
       nextTargetsState[physicalTarget] = {
         skillName: plan.skillName,
@@ -432,7 +433,14 @@ export async function uninstallLilyQa(options = {}) {
   }
 
   if (fsSync.existsSync(qaHome)) {
-    await fs.rm(qaHome, { recursive: true, force: true });
+    // Only remove lily-qa managed install assets; preserve user global config.json and suites/
+    for (const rel of ['skills', 'references', 'runtime', 'state.json']) {
+      await fs.rm(path.join(qaHome, rel), { recursive: true, force: true });
+    }
+    const remaining = await fs.readdir(qaHome);
+    if (remaining.length === 0) {
+      await fs.rm(qaHome, { recursive: true, force: true });
+    }
   }
 
   return {
@@ -595,5 +603,101 @@ export async function runDoctor(options = {}) {
     checks,
     errors,
     warnings,
+  };
+}
+
+const FORBIDDEN_PACK_FILE_PATTERNS = [
+  /^\.env(\..+)?$/i,
+  /\.pem$/i,
+  /\.key$/i,
+  /^credentials\.json$/i,
+];
+
+async function copyDirWhitelistNoSymlinks(srcDir, destDir) {
+  await fs.mkdir(destDir, { recursive: true });
+  const entries = await fs.readdir(srcDir, { withFileTypes: true });
+  let count = 0;
+  for (const e of entries) {
+    if (e.name === '.DS_Store' || e.name === 'node_modules' || e.name === '.git' || e.name === '__pycache__') continue;
+    const srcPath = path.join(srcDir, e.name);
+    const destPath = path.join(destDir, e.name);
+    const st = await fs.lstat(srcPath);
+    if (st.isSymbolicLink()) continue;
+    if (st.isDirectory()) {
+      count += await copyDirWhitelistNoSymlinks(srcPath, destPath);
+    } else if (st.isFile()) {
+      for (const pat of FORBIDDEN_PACK_FILE_PATTERNS) {
+        if (pat.test(e.name)) {
+          throw new Error(`FORBIDDEN_SENSITIVE_FILE: refusing to pack "${srcPath}"`);
+        }
+      }
+      await fs.copyFile(srcPath, destPath);
+      if (process.platform !== 'win32' && (st.mode & 0o111)) {
+        await fs.chmod(destPath, 0o755);
+      }
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function ensureSkillFrontmatterVersion(markdown, version) {
+  const m = /^(\uFEFF?---\r?\n)([\s\S]*?)(\r?\n---(?:\r?\n|$))/.exec(markdown);
+  if (!m) return markdown;
+  if (/^version\s*:/m.test(m[2])) return markdown;
+  return `${m[1]}${m[2]}\nversion: "${version}"${m[3]}${markdown.slice(m[0].length)}`;
+}
+
+/**
+ * Export all 9 lily-qa* skills as a zero-symlink, self-contained directory compatible with
+ * lily-skills / lily-cli OSS Registry (publish-external-skill.yml).
+ * Embeds runtime/{bin,src,templates} and references/ inside lily-qa/ so engineers installing
+ * via `lily-cli skills install` need zero manual git clone of lily-qa.
+ */
+export async function packLilyCliSkills({ outDir, sourceLilyRoot, version = LILY_QA_VERSION } = {}) {
+  if (!outDir) throw new Error('MISSING_ARG: --out <dir> is required');
+  const absOut = path.resolve(outDir);
+  const lilyRoot = path.resolve(sourceLilyRoot || getPackageLilyRoot());
+  await fs.rm(absOut, { recursive: true, force: true });
+  await fs.mkdir(absOut, { recursive: true });
+
+  const exportedSkills = [];
+  let totalFiles = 0;
+
+  for (const skillName of MANAGED_SKILL_NAMES) {
+    const srcSkillFile = path.join(lilyRoot, 'skills', skillName, 'SKILL.md');
+    if (!fsSync.existsSync(srcSkillFile)) {
+      throw new Error(`MISSING_SKILL: ${srcSkillFile}`);
+    }
+    const raw = await fs.readFile(srcSkillFile, 'utf8');
+    const enriched = ensureSkillFrontmatterVersion(raw, version);
+    const destSkillDir = path.join(absOut, skillName);
+    await fs.mkdir(destSkillDir, { recursive: true });
+    await fs.writeFile(path.join(destSkillDir, 'SKILL.md'), enriched, 'utf8');
+    totalFiles += 1;
+    exportedSkills.push(skillName);
+  }
+
+  // Embed self-contained runtime + references inside the root `lily-qa/` skill bundle
+  const rootSkillDir = path.join(absOut, 'lily-qa');
+  for (const sub of ['bin', 'src', 'templates']) {
+    const srcSub = path.join(lilyRoot, sub);
+    if (fsSync.existsSync(srcSub)) {
+      totalFiles += await copyDirWhitelistNoSymlinks(srcSub, path.join(rootSkillDir, 'runtime', sub));
+    }
+  }
+  const refsSrc = path.join(lilyRoot, 'references');
+  if (fsSync.existsSync(refsSrc)) {
+    totalFiles += await copyDirWhitelistNoSymlinks(refsSrc, path.join(rootSkillDir, 'references'));
+  }
+
+  return {
+    ok: true,
+    outDir: absOut,
+    version,
+    skills: exportedSkills,
+    skillCount: exportedSkills.length,
+    totalFiles,
+    runtimeCli: path.join(rootSkillDir, 'runtime', 'bin', 'lily-qa.mjs'),
   };
 }

@@ -123,3 +123,12 @@ export const SKILL_TOKEN_LIMITS = Object.freeze({
 });
 
 export const FORBIDDEN_MINDMAP_SKILL_NAME = ['agent', 'tech', 'diagram'].join('-');
+
+export const DEFAULT_SUITE_REPO_URL = 'https://github.com/lily-bearing/lily-qa-suits.git';
+export const DEFAULT_SUITE_BRANCH = 'main';
+export const DEFAULT_SUITE_DIR_NAME = 'lily-qa-suits';
+export const QA_BRANCH_PREFIX = 'qa/';
+export const REQ_TAG_PREFIX = 'req/';
+export const QA_BRANCH_META_DIR = '.qa-branches';
+export const VALID_QA_ENVS = Object.freeze(['test', 'staging', 'prod']);
+export const EXIT_MERGE_CONFLICT = 3;

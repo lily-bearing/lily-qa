@@ -241,17 +241,20 @@ function buildPlaywrightConfig(registry) {
 
 type VideoMode = 'off' | 'on' | 'retain-on-failure' | 'on-first-retry';
 const videoMode = (process.env.LILY_QA_VIDEO as VideoMode) || 'retain-on-failure';
+const qaEnv = (process.env.LILY_QA_ENV || process.env.QA_ENV || 'prod').toLowerCase();
+const defaultOutputDir = qaEnv && qaEnv !== 'prod' ? \`test-results-\${qaEnv}\` : 'test-results';
+const defaultResultsFile = qaEnv && qaEnv !== 'prod' ? \`artifacts/playwright-results-\${qaEnv}.json\` : 'artifacts/playwright-results.json';
 
 // Auto-maintained by lily-qa scaffold-suite (zero-LLM deterministic runner config)
 export default defineConfig({
-  outputDir: process.env.LILY_QA_OUTPUT_DIR || 'test-results',
+  outputDir: process.env.LILY_QA_OUTPUT_DIR || defaultOutputDir,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   timeout: 45_000,
   reporter: [
     ['list'],
-    ['json', { outputFile: process.env.LILY_QA_RESULTS_FILE || 'artifacts/playwright-results.json' }],
+    ['json', { outputFile: process.env.LILY_QA_RESULTS_FILE || defaultResultsFile }],
   ],
   use: {
     viewport: { width: 1440, height: 900 },
@@ -299,6 +302,7 @@ export async function scaffoldSuite({
   app = 'main-site',
   profile = 'main-site',
   repos = [],
+  envUrls = {},
   syncKit = true,
   lilyRoot = path.resolve(__dirname, '..'),
 }) {
@@ -330,24 +334,32 @@ export async function scaffoldSuite({
   const suiteDirRel = `suites/${app}`;
   const impactMapRel = `${suiteDirRel}/qa-impact-map.json`;
 
+  const defaultEnvs =
+    profile === 'main-site'
+      ? {
+          test: 'http://127.0.0.1:8080',
+          staging: 'https://staging.lily-bearing.com',
+          prod: 'https://www.lily-bearing.com',
+        }
+      : {
+          test: 'http://127.0.0.1:8080',
+          staging: appStr.includes('.') ? `https://staging-${appStr}` : `https://staging-${appStr}.lily-bearing.com`,
+          ...(appStr.includes('.') ? { prod: `https://${appStr}` } : {}),
+        };
+  const mergedEnvs = { ...defaultEnvs };
+  for (const k of ['test', 'staging', 'prod']) {
+    if (envUrls && typeof envUrls[k] === 'string' && envUrls[k].trim()) {
+      mergedEnvs[k] = envUrls[k].trim().replace(/\/$/, '');
+    }
+  }
+
   registry.apps[app] = {
     profile,
     suiteDir: suiteDirRel,
     impactMap: impactMapRel,
     repos: repoList.length > 0 ? repoList : profile === 'main-site' ? ['lily-php-service', 'lily-site'] : [app],
     readonlyEnvs: [...APP_PROFILES[profile].defaultReadonlyEnvs],
-    environments:
-      profile === 'main-site'
-        ? {
-            test: 'http://127.0.0.1:8080',
-            staging: 'https://staging.lily-bearing.com',
-            prod: 'https://www.lily-bearing.com',
-          }
-        : {
-            test: 'http://127.0.0.1:8080',
-            staging: appStr.includes('.') ? `https://staging-${appStr}` : `https://staging-${appStr}.lily-bearing.com`,
-            ...(appStr.includes('.') ? { prod: `https://${appStr}` } : {}),
-          },
+    environments: mergedEnvs,
   };
 
   await fs.writeFile(registryPath, `${JSON.stringify(registry, null, 2)}\n`, 'utf8');

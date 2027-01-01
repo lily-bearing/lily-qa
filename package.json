@@ -12,6 +12,7 @@
   "scripts": {
     "lily:test": "node --test lily/test/*.test.mjs",
     "lily:eval": "node lily/eval/run-eval.mjs",
+    "lily:pack-skills": "node lily/bin/lily-qa.mjs pack-lily-cli --out dist-lily-cli-skills",
     "build": "bash scripts/build.sh",
     "typecheck": "tsc -p tsconfig.json",
     "typecheck:test": "bun run scripts/typecheck-test.ts",

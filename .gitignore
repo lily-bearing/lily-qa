@@ -88,3 +88,5 @@ lily/eval/out/
 lily/templates/*/wrangler.toml
 lily/templates/*/package-lock.json
 
+dist-lily-cli-skills/
+dist-oss-bundles/

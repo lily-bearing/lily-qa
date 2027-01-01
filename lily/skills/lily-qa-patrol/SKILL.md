@@ -17,7 +17,7 @@ disable-model-invocation: true
 
 1. 调用套件仓对应巡检脚本/Playwright 标签（`QA_ENV=prod` 默认启用 `attachMainSiteGuards`）。
 2. 如启用维度特征池巡检，调用 `diffCategorySchemas()` 对比历史基线，自动标记新增 `schema_hash` 为 `NEW` 与 6 类异常形态。
-3. 执行 `node "${LILY_QA_HOME:-$HOME/.lily-qa}/runtime/bin/lily-qa.mjs" report` 生成含维度表与指纹去重的 HTML 报告与 `triage-summary.json`。
+3. 通过 `<QA_CLI>`（`~/.lily-qa/runtime/bin/lily-qa.mjs` 或 `lily-cli` 安装的 `lily-qa/runtime/bin/lily-qa.mjs`）执行 `node "<QA_CLI>" report` 生成含维度表与指纹去重的 HTML 报告与 `triage-summary.json`。
 
 ## Step 3：输出巡检结论
 

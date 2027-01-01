@@ -1,0 +1,252 @@
+name: Publish LILY QA Skills to lily-cli OSS Registry
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "lily/bin/**"
+      - "lily/src/**"
+      - "lily/skills/**"
+      - "lily/references/**"
+      - "lily/templates/**"
+      - ".github/workflows/publish-lily-cli-skills.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "lily/bin/**"
+      - "lily/src/**"
+      - "lily/skills/**"
+      - "lily/references/**"
+      - "lily/templates/**"
+      - ".github/workflows/publish-lily-cli-skills.yml"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Validate and pack only; skip uploading to OSS"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lily-skills-oss-publish
+  cancel-in-progress: false
+
+jobs:
+  pack-and-publish:
+    runs-on: ubuntu-latest
+    env:
+      DRY_RUN: ${{ inputs.dry_run || github.event_name == 'pull_request' }}
+      OSS_ENDPOINT: ${{ vars.OSS_ENDPOINT || 'oss-cn-shanghai.aliyuncs.com' }}
+      OSS_BUCKET: ${{ vars.OSS_BUCKET || 'lily-bearing-skills' }}
+      OSS_PREFIX: ${{ vars.OSS_PREFIX || 'skills' }}
+      OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
+      OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
+    steps:
+      - name: Checkout lily-qa
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run lily-qa unit tests & pack self-contained skills
+        run: |
+          npm run lily:test
+          node lily/bin/lily-qa.mjs pack-lily-cli --out dist-lily-cli-skills
+
+      - name: Validate, tar, and merge-publish to Company OSS (lily-cli registry)
+        run: |
+          python3 - <<'PY'
+          from __future__ import annotations
+          import base64, datetime, gzip, hashlib, hmac, io, json, os, re, sys, tarfile, urllib.error, urllib.request
+          from pathlib import Path
+
+          SKILL_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+          SKIP_NAMES = {".DS_Store", ".git", "__pycache__", ".pytest_cache"}
+          FORBIDDEN_FILE_PATTERNS = (
+              re.compile(r"^\.env(\..+)?$"),
+              re.compile(r".*\.pem$", re.IGNORECASE),
+              re.compile(r".*\.key$", re.IGNORECASE),
+              re.compile(r"^credentials\.json$", re.IGNORECASE),
+          )
+          DEFAULT_OWNER_REPO = "lily-bearing/lily-skills"
+
+          def parse_frontmatter(text: str) -> dict[str, str]:
+              result: dict[str, str] = {}
+              stripped = text.lstrip("\ufeff \t\r\n")
+              if not stripped.startswith("---"):
+                  return result
+              rest = stripped[3:]
+              end = rest.find("\n---")
+              if end == -1:
+                  return result
+              for raw in rest[:end].splitlines():
+                  line = raw.strip()
+                  for key in ("name", "version", "description", "title", "tag", "roles", "usage"):
+                      prefix = f"{key}:"
+                      if line.startswith(prefix):
+                          val = line[len(prefix):].strip().strip("\"'")
+                          if val:
+                              result[key] = val
+                          break
+              return result
+
+          def iter_skill_files(skill_dir: Path) -> list[Path]:
+              files: list[Path] = []
+              for root, dirs, filenames in os.walk(skill_dir):
+                  dirs[:] = sorted(d for d in dirs if d not in SKIP_NAMES)
+                  root_path = Path(root)
+                  for d in list(dirs):
+                      if (root_path / d).is_symlink():
+                          raise ValueError(f"禁止包含符号链接: {(root_path / d).relative_to(skill_dir)}")
+                  for fn in sorted(filenames):
+                      if fn in SKIP_NAMES:
+                          continue
+                      fp = root_path / fn
+                      if fp.is_symlink():
+                          raise ValueError(f"禁止包含符号链接: {fp.relative_to(skill_dir)}")
+                      for pat in FORBIDDEN_FILE_PATTERNS:
+                          if pat.match(fn):
+                              raise ValueError(f"检测到敏感文件: {fp.relative_to(skill_dir)}")
+                      files.append(fp)
+              return files
+
+          def build_tar_gz(skill_dir: Path, skill_name: str, files: list[Path]) -> bytes:
+              buf = io.BytesIO()
+              with gzip.GzipFile(filename="", mode="wb", fileobj=buf, mtime=0) as gz:
+                  with tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as tar:
+                      for fp in files:
+                          rel = fp.relative_to(skill_dir).as_posix()
+                          data = fp.read_bytes()
+                          info = tarfile.TarInfo(name=f"{skill_name}/{rel}")
+                          info.size = len(data)
+                          info.mtime = 0
+                          info.uid = 0
+                          info.gid = 0
+                          info.mode = 0o755 if (fp.stat().st_mode & 0o111) else 0o644
+                          tar.addfile(info, io.BytesIO(data))
+              return buf.getvalue()
+
+          def oss_request(method: str, endpoint: str, bucket: str, key: str, ak: str, sk: str,
+                          body: bytes | None = None, content_type: str = "", extra_headers: dict[str, str] | None = None):
+              host = endpoint.replace("https://", "").replace("http://", "").strip("/")
+              url = f"https://{bucket}.{host}/{key}"
+              date_str = datetime.datetime.now(datetime.timezone.utc).strftime("%a, %d %b %Y %H:%M:%S GMT")
+              sts = f"{method}\n\n{content_type}\n{date_str}\n/{bucket}/{key}"
+              sig = base64.b64encode(hmac.new(sk.encode(), sts.encode(), hashlib.sha1).digest()).decode("ascii")
+              headers = {"Date": date_str, "Authorization": f"OSS {ak}:{sig}"}
+              if content_type:
+                  headers["Content-Type"] = content_type
+              if extra_headers:
+                  headers.update(extra_headers)
+              req = urllib.request.Request(url, data=body, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      return resp.status, resp.read()
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read()
+
+          source_dir = Path("dist-lily-cli-skills").resolve()
+          owner_repo = os.environ.get("GITHUB_REPOSITORY", "lily-bearing/lily-qa").strip()
+          skill_dirs = [c for c in sorted(source_dir.iterdir(), key=lambda p: p.name) if c.is_dir() and (c / "SKILL.md").is_file()]
+          assert skill_dirs, "No packed skills found"
+
+          out_dir = Path("dist-oss-bundles")
+          out_dir.mkdir(parents=True, exist_ok=True)
+          local_entries = []
+          for child in skill_dirs:
+              name = child.name
+              assert SKILL_NAME_RE.match(name), f"Invalid skill name: {name}"
+              fm = parse_frontmatter((child / "SKILL.md").read_text(encoding="utf-8"))
+              assert fm.get("description"), f"{name}/SKILL.md missing description"
+              files = iter_skill_files(child)
+              archive = build_tar_gz(child, name, files)
+              digest = hashlib.sha256(archive).hexdigest()
+              base_ver = fm.get("version", "1.0.0").strip()
+              version = f"{base_ver}-{digest[:8]}"
+              rel_bundle = f"bundles/{name}/{version}.tar.gz"
+              bp = out_dir / rel_bundle
+              bp.parent.mkdir(parents=True, exist_ok=True)
+              bp.write_bytes(archive)
+              entry = {
+                  "name": name,
+                  "version": version,
+                  "description": fm["description"],
+                  "sha256": digest,
+                  "download_url": rel_bundle,
+                  "clients": ["codex", "antigravity"],
+                  "source_repo": owner_repo,
+              }
+              for opt_key in ("title", "tag", "roles", "usage"):
+                  if fm.get(opt_key):
+                      entry[opt_key] = fm[opt_key]
+              local_entries.append(entry)
+              print(f"[PACK] {name:<24} {version}  sha256={digest[:12]}")
+
+          dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
+          if dry_run:
+              print(f"[OK] Dry-run validated {len(local_entries)} skills")
+              sys.exit(0)
+
+          endpoint = os.environ.get("OSS_ENDPOINT", "").strip()
+          bucket = os.environ.get("OSS_BUCKET", "").strip()
+          prefix = os.environ.get("OSS_PREFIX", "skills").strip().strip("/")
+          ak = os.environ.get("OSS_ACCESS_KEY_ID", "").strip()
+          sk = os.environ.get("OSS_ACCESS_KEY_SECRET", "").strip()
+          if not all([endpoint, bucket, ak, sk]):
+              raise SystemExit("[ERROR] Missing OSS_ACCESS_KEY_ID / OSS_ACCESS_KEY_SECRET secrets")
+
+          def obj_key(rel: str) -> str:
+              return f"{prefix}/{rel.lstrip('/')}" if prefix else rel.lstrip("/")
+
+          idx_key = obj_key("index.json")
+          st, body = oss_request("GET", endpoint, bucket, idx_key, ak, sk)
+          remote_index = json.loads(body.decode("utf-8")) if st == 200 else {"schema_version": 1, "skills": []}
+          if st not in (200, 404):
+              raise SystemExit(f"[ERROR] GET {idx_key} failed (HTTP {st})")
+
+          local_names = {e["name"] for e in local_entries}
+          kept_remote = []
+          for r in remote_index.get("skills", []):
+              r_owner = (r.get("source_repo") or DEFAULT_OWNER_REPO).strip()
+              if r_owner == owner_repo:
+                  continue
+              if r["name"] in local_names:
+                  raise SystemExit(f"[ERROR] Skill conflict: '{r['name']}' owned by '{r_owner}'")
+              kept_remote.append(r)
+
+          for entry in local_entries:
+              key = obj_key(entry["download_url"])
+              hst, _ = oss_request("HEAD", endpoint, bucket, key, ak, sk)
+              if hst == 200:
+                  continue
+              data = (out_dir / entry["download_url"]).read_bytes()
+              pst, err = oss_request("PUT", endpoint, bucket, key, ak, sk, body=data, content_type="application/gzip")
+              if pst not in (200, 201):
+                  raise SystemExit(f"[ERROR] PUT {key} failed (HTTP {pst}): {err.decode('utf-8', 'ignore')[:300]}")
+
+          merged = sorted(kept_remote + local_entries, key=lambda x: x["name"])
+          final_index = {
+              "schema_version": 1,
+              "updated_at": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+              "skills": merged,
+          }
+          pst, err = oss_request("PUT", endpoint, bucket, idx_key, ak, sk,
+                                 body=(json.dumps(final_index, ensure_ascii=False, indent=2) + "\n").encode("utf-8"),
+                                 content_type="application/json; charset=utf-8",
+                                 extra_headers={"Cache-Control": "no-cache"})
+          if pst not in (200, 201):
+              raise SystemExit(f"[ERROR] PUT {idx_key} failed (HTTP {pst}): {err.decode('utf-8', 'ignore')[:300]}")
+          print(f"[OK] Published {len(local_entries)} lily-qa skills to OSS")
+          PY

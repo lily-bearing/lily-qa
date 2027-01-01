@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## Step 1：按需加载审计参考
 
-仅读取 `${LILY_QA_HOME:-$HOME/.lily-qa}/references/qaskills/flaky-test-doctor.md` 与 `references/test-verification-gate.md`。
+仅按需读取 `references/qaskills/flaky-test-doctor.md` 与 `references/test-verification-gate.md`（优先 `~/.lily-qa/references/`，回退 `lily-cli` 安装的 `lily-qa/references/`）。
 
 ## Step 2：确定性扫描高危异味（0 Token）
 

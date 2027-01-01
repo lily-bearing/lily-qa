@@ -8,16 +8,16 @@ disable-model-invocation: true
 
 > 硬红线：① **严禁读取** `**/TEST_PLAN*.md`、`lily-specs/*/test/**`、`mai-specs/*/test/**`；② 不堆叠碎片规则，只用通用不变量与 5 类完备模型；③ 绝不手写 SVG/HTML 坐标，脑图由内置 CLI 渲染。
 
-## Step 1：确定性影响面与档位（0 Token）
+## Step 1：跨平台双运行时定位与影响面（0 Token）
 
+按 `os.homedir()` 定位 `<QA_CLI>`（`~/.lily-qa/runtime/bin/lily-qa.mjs` 或 `lily-cli` 客户端技能目录下的 `lily-qa/runtime/bin/lily-qa.mjs`，Windows 下 `~` 即 `%USERPROFILE%`）：
 ```bash
-QA_CLI="${LILY_QA_HOME:-$HOME/.lily-qa}/runtime/bin/lily-qa.mjs"
-node "$QA_CLI" impact --suite-repo <suiteRepoPath> --app <app> --repo <repoId> --git-diff <baseRef>
+node "<QA_CLI>" impact --app <app> --repo <repoId> --git-diff <baseRef>
 ```
 
 ## Step 2：按需懒加载参考（严控 Token）
 
-- 仅读取 `impact` 推荐的 1~3 篇 `${LILY_QA_HOME:-$HOME/.lily-qa}/references/` 文档；执行全量/复杂规划时必读 `references/coverage-confirmation-protocol.md`。
+- 仅读取 `impact` 推荐的 1~3 篇参考文档（优先 `~/.lily-qa/references/`，回退 `lily-qa/references/`）；全量/复杂规划必读 `coverage-confirmation-protocol.md`。
 
 ## Step 3：两步强制确认（防少写/偷懒）
 
@@ -27,6 +27,6 @@ node "$QA_CLI" impact --suite-repo <suiteRepoPath> --app <app> --repo <repoId> -
 ## Step 4：落盘单一真源 `qa-mindmap.json` 并渲染脑图
 
 ```bash
-node "$QA_CLI" mindmap <qa-mindmap.json> --out <outDir> --layout <auto|four-way|tree-right>
+node "<QA_CLI>" mindmap <qa-mindmap.json> --out <outDir> --layout <auto|four-way|tree-right>
 ```
 交付脑图三件套与已确认的叶子用例清单，交 `/lily-qa-gen` 按 1:1 落地并机械对账。

@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN" data-generated-by="lily-render-design-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>用例仓库全局配置与需求分支/主分支自动合流机制 · 技术方案</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=account_tree,code,folder,route,shield&amp;display=block">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <script defer src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --project-accent: #0f2942;
+      --accent: var(--project-accent);
+      --page: #f7f8fa;
+      --panel: #fff;
+      --soft: #eff1f5;
+      --ink: #172132;
+      --muted: #515d6d;
+      --line: #d9dee7;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--page);
+      color: var(--ink);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --project-accent: #60a5fa;
+        --page: #12161e;
+        --panel: #1a202b;
+        --soft: #222a38;
+        --ink: #edf0f5;
+        --muted: #b1bdd0;
+        --line: #384353;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 76rem;
+      margin: 0 auto;
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+      line-height: 1.7;
+      accent-color: var(--accent);
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .25em; }
+    p, ul { margin: .6rem 0 0; }
+    h1, h2, h3 { margin: 0; line-height: 1.25; }
+    h1 { font-size: clamp(2rem, 3.8vw, 3.1rem); letter-spacing: -.035em; text-wrap: balance; }
+    h2 { font-size: clamp(1.35rem, 2.6vw, 1.8rem); }
+    h3 { font-size: 1.08rem; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: clamp(1.25rem, 4vw, 3rem);
+      align-items: center;
+      padding-block: clamp(2.2rem, 6vw, 4.5rem) clamp(1.6rem, 4vw, 2.8rem);
+      border-top: 4px solid var(--accent);
+    }
+    .eyebrow { margin: 0 0 .7rem; color: var(--muted); font-size: .85rem; font-weight: 650; }
+    .lead { max-width: 34em; margin-top: .9rem; color: var(--muted); font-size: 1.05rem; }
+    .hero-graphic, .diagram, .table-scroll {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--panel);
+    }
+    .hero-graphic { margin: 0; padding: clamp(.6rem, 1.6vw, 1.15rem); }
+    .hero-graphic svg { display: block; width: 100%; height: auto; color: var(--ink); }
+    .hero-graphic .track { fill: none; stroke: var(--line); }
+    .hero-graphic .route { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+    .hero-graphic .arrow { fill: var(--accent); }
+    .hero-graphic .node { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+    .hero-graphic .node-primary { fill: var(--soft); stroke: var(--accent); stroke-width: 2; }
+    .hero-graphic .node-kind { fill: var(--muted); font-size: 13px; }
+    .hero-graphic .node-label { fill: currentColor; font-size: 17px; font-weight: 650; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem 1.25rem;
+      padding-block: .8rem;
+      border-block: 1px solid var(--line);
+      font-size: .92rem;
+    }
+    main { padding-bottom: 4rem; }
+    section { padding-block: clamp(1.5rem, 3.5vw, 2.4rem); border-bottom: 1px solid var(--line); }
+    section > p, section > ul { max-width: 60em; }
+    section > h3 { margin-top: 1.3rem; }
+    figure { margin: 1rem 0 0; }
+    .diagram, .table-scroll { padding: clamp(.75rem, 2vw, 1.25rem); }
+    .diagram-output, .table-scroll, pre { overflow-x: auto; }
+    .diagram-output > svg {
+      display: block;
+      width: clamp(calc(var(--diagram-width) * .85), 100%, var(--diagram-width));
+      max-width: none !important;
+      height: auto;
+      margin-inline: auto;
+    }
+    figcaption, summary { color: var(--muted); font-size: .9rem; }
+    .diagram-output:not([hidden]) + figcaption { margin-top: .8rem; }
+    summary { cursor: pointer; margin-top: .45rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: .5rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    pre, code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+    pre {
+      margin: .7rem 0 0;
+      padding: .9rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: var(--soft);
+      font-size: .86rem;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+    pre > code.hljs { padding: 0; background: transparent; }
+    :not(pre) > code { overflow-wrap: anywhere; }
+    .material-symbols-outlined { display: none; }
+    .symbols-ready .material-symbols-outlined {
+      display: inline-block;
+      margin-inline-end: .4rem;
+      vertical-align: -.12em;
+      color: var(--muted);
+      font: normal 1.25rem/1 "Material Symbols Outlined";
+      font-feature-settings: "liga";
+      white-space: nowrap;
+    }
+    @media (max-width: 46rem) {
+      .hero { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">技术方案 · 开发者审阅</p>
+      <h1>用例仓库全局配置与需求分支自动合流</h1>
+      <p class="lead">全局记忆 lily-qa-suits 本地路径、按需求隔离分支与 Tag、代码上线后自动合流 main 跑生产，并对合并冲突执行三方安全分治。</p>
+    </div>
+    <figure class="hero-graphic">
+      <svg viewBox="0 0 530 230" role="img" aria-labelledby="hero-title hero-desc">
+        <title id="hero-title">用例仓库全局配置与主分支合流拓扑</title>
+        <desc id="hero-desc">从全局路径配置出发，经由需求分支隔离开发与三方冲突分治，最终合流至 main 分支执行生产回归。</desc>
+        <defs>
+          <marker id="hero-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path class="arrow" d="M0 0 L8 4 L0 8 Z"></path>
+          </marker>
+        </defs>
+        <path class="track" d="M18 43H512 M18 187H512 M265 16V214" stroke-dasharray="4 5"></path>
+        <path class="route" d="M145 116H186" marker-end="url(#hero-arrow)"></path>
+        <path class="route" d="M342 116H382" marker-end="url(#hero-arrow)"></path>
+        <rect class="node" x="14" y="81" width="130" height="70" rx="10"></rect>
+        <rect class="node-primary" x="187" y="69" width="155" height="94" rx="12"></rect>
+        <rect class="node" x="384" y="81" width="132" height="70" rx="10"></rect>
+        <g text-anchor="middle">
+          <text class="node-kind" x="79" y="105">全局配置</text>
+          <text class="node-label" x="79" y="131">config.json</text>
+          <text class="node-kind" x="265" y="105">需求分支 &amp; 分治</text>
+          <text class="node-label" x="265" y="131">qa/&lt;req&gt; → main</text>
+          <text class="node-kind" x="450" y="105">生产门禁</text>
+          <text class="node-label" x="450" y="131">main + Tag</text>
+        </g>
+      </svg>
+      <figcaption>一次配置全局复用；未上线用例隔离在需求分支，上线后自动合流并打 Tag，生产强制只跑 main。</figcaption>
+    </figure>
+  </header>
+
+  <nav aria-label="页内目录">
+    <a href="#arch">整体架构</a>
+    <a href="#flow">合流与冲突分治流程</a>
+    <a href="#contract">配置与 CLI 契约</a>
+    <a href="#changes">变更文件与核心代码</a>
+    <a href="#summary">方案小结</a>
+  </nav>
+
+  <main>
+    <section id="arch">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">account_tree</span>设计原则与整体架构</h2>
+      <ul>
+        <li><strong>配置与安装态分离</strong>：用户本机路径写入 <code>~/.lily-qa/config.json</code>，避免 <code>lily-qa sync</code> 覆写用户路径。</li>
+        <li><strong>零 Shell 拼接</strong>：全部 Git 命令用 <code>execFileSync('git', args)</code> 传参，并对 <code>reqId</code> 做白名单正则校验。</li>
+        <li><strong>冲突绝不丢用例</strong>：严禁静默 <code>--ours/--theirs</code>；仅白名单纯叠加文件在三方基线无同 Key 互斥时自动并集。</li>
+      </ul>
+      <figure class="diagram" data-diagram>
+        <div class="diagram-output" tabindex="0" hidden></div>
+        <figcaption>核心逻辑收口在单一零依赖模块 suite-git.mjs，供 CLI、impact 与 Skill 统一调用。</figcaption>
+        <details>
+          <summary>查看图源</summary>
+          <pre data-mermaid>flowchart TB
+  accTitle: 用例仓库全局配置与生命周期模块架构
+  CLI["lily/bin/lily-qa.mjs&lt;br/&gt;config / suite / impact"] --&gt; CFG["全局配置层&lt;br/&gt;~/.lily-qa/config.json"]
+  CLI --&gt; GIT["Git 生命周期层&lt;br/&gt;start / promote / prepare-prod"]
+  GIT --&gt; MERGE["三方冲突安全分治器&lt;br/&gt;白名单并集 / 互斥回滚"]
+  CLI --&gt; IMP["impact.mjs&lt;br/&gt;自动回退全局路径"]
+  SUITES["lily-qa-suites&lt;br/&gt;site-contracts &amp; config"] --&gt; ENV["LILY_QA_ENV&lt;br/&gt;test / staging / prod 独立隔离"]</pre>
+        </details>
+      </figure>
+    </section>
+
+    <section id="flow">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">route</span>合流与冲突分治流程</h2>
+      <figure class="diagram" data-diagram>
+        <div class="diagram-output" tabindex="0" hidden></div>
+        <figcaption>跑生产前强制经过 prepare-prod 门禁；冲突时按白名单三方基线决定自动并集或安全回滚 main。</figcaption>
+        <details>
+          <summary>查看图源</summary>
+          <pre data-mermaid>flowchart LR
+  accTitle: 需求分支到生产主分支合流与冲突处理流程
+  S["suite start --req REQ"] --&gt; B["fetch origin&lt;br/&gt;新建或复用 qa/REQ"]
+  B --&gt; T["test / staging 单环境独立执行"]
+  T --&gt;|代码上线| P["prepare-prod --auto-merge"]
+  P --&gt; M["fetch + main ff-only&lt;br/&gt;git merge --no-ff qa/REQ"]
+  M --&gt; C{"发生冲突?"}
+  C --&gt;|否| TAG["打注释 Tag req/REQ&lt;br/&gt;push main &amp; tag"]
+  C --&gt;|仅白名单无同 Key 互斥| UNI["三方基线无损并集&lt;br/&gt;git add + commit"]
+  UNI --&gt; TAG
+  C --&gt;|代码/同 Key 互斥| ABT["抽取冲突 hunks&lt;br/&gt;默认 merge --abort 保护 main&lt;br/&gt;exitCode = 3"]
+  TAG --&gt; PROD["在 main 分支运行生产回归"]</pre>
+        </details>
+      </figure>
+    </section>
+
+    <section id="contract">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">shield</span>配置与 CLI 契约</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>命令 / 边界</th><th>核心行为</th><th>失败与保护</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>lily-qa config get / set-suite-repo</code></td><td>读写 <code>~/.lily-qa/config.json</code>，支持 <code>--clone-if-missing</code></td><td>禁止指向 SDD 目录；未配置返回 <code>needsUserPrompt: true</code></td></tr>
+            <tr><td><code>lily-qa suite start --req &lt;id&gt;</code></td><td>自动 <code>fetch</code> 最新 <code>origin/main</code> 并建/复用 <code>qa/&lt;id&gt;</code></td><td>非法 <code>reqId</code> 拒收；其他分支脏区报 <code>DIRTY_WORKTREE</code></td></tr>
+            <tr><td><code>lily-qa suite promote</code></td><td><code>main</code> 快进 + <code>--no-ff</code> 合并 + 注释 Tag <code>req/&lt;id&gt;</code> + 推送</td><td>本地 <code>main</code> 分叉报 <code>MAIN_DIVERGED</code>；二次返工 Tag 自动递增 <code>-r2</code></td></tr>
+            <tr><td><code>lily-qa suite prepare-prod</code></td><td>确保当前处于干净且最新的 <code>main</code>，支持 <code>--auto-merge</code></td><td>未传 <code>--auto-merge</code> 停在 <code>qa/*</code> 时报 <code>PROD_REQUIRES_MAIN_BRANCH</code></td></tr>
+            <tr><td><code>lily-qa suite run</code></td><td>唯一用例库本地统一执行：解析全局路径、切分支/门禁、隔离环境产物并执行 Playwright（<code>--dry-run</code> 返回 JSON，实跑透传退出码）</td><td>全部运行逻辑收敛在 CLI 与 Skill，无需各仓记零散命令</td></tr>
+            <tr><td><code>lily-qa pack-lily-cli</code></td><td>零软链导出 9 个 Skill（主 Skill 自包含嵌入 <code>runtime/</code> 与 <code>references/</code>）并配 CI 发布到公司 OSS</td><td>同事无需 clone <code>lily-qa</code>，直接 <code>lily-cli skills install</code> 即可使用</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="changes">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">folder</span>变更文件与核心代码</h2>
+      <pre tabindex="0"><code class="language-diff">+ lily/src/suite-git.mjs                         # 全局配置、需求分支、并发回滚 promote + Tag、三方冲突分治与 suite run
+! lily/src/constants.mjs                         # 默认仓库地址、默认主分支与冲突退出码常量
+! lily/src/installer.mjs                         # 修正 resolveQaHome 优先级与 uninstall 保活 config.json；新增 packLilyCliSkills
+! lily/src/scaffold.mjs                          # 同步按 LILY_QA_ENV 隔离默认产物目录
+! lily/bin/lily-qa.mjs                           # BOOLEAN_FLAGS 修复；新增 config / suite / pack-lily-cli 与 impact 全局回退
+! lily/skills/lily-qa{,-init,-auto,-run}/SKILL.md # 收敛全局配置、本地运行、双运行时探测与冲突指引（严守 Token 预算）
++ .github/workflows/publish-lily-cli-skills.yml  # 对接公司 OSS Registry，支持 lily-cli skills install
++ lily/test/suite-git.test.mjs                   # 真实裸远端 + 双开发者并发/回滚/冲突/pack-lily-cli 全量集成测试
+! ../lily-qa-suites/suites/.../site-contracts.ts # LILY_QA_ENV 解析域名与环境感知只读守卫
+! ../lily-qa-suites/suites/.../fp07-08-*.spec.ts # [FP-08.S01] 显式 prod 守卫防 HubSpot 脏写
+! ../lily-qa-suites/playwright.config.ts         # 按环境自动隔离结果与录屏产物目录</code></pre>
+
+      <h3><span class="material-symbols-outlined" aria-hidden="true">code</span>三方基线无损合并（拟议代码）</h3>
+      <pre tabindex="0"><code class="language-javascript">// 拟议代码：lily/src/suite-git.mjs — 同 Key 互斥必升级，绝不静默丢用例
+function mergeKeyedMap3Way(baseMap, oursMap, theirsMap) {
+  const keys = new Set([...Object.keys(baseMap), ...Object.keys(oursMap), ...Object.keys(theirsMap)]);
+  const out = {};
+  const conflicts = [];
+  for (const k of [...keys].sort()) {
+    const b = JSON.stringify(baseMap[k]);
+    const o = JSON.stringify(oursMap[k]);
+    const t = JSON.stringify(theirsMap[k]);
+    if (o === t) { if (oursMap[k] !== undefined) out[k] = oursMap[k]; }
+    else if (o === b) { if (theirsMap[k] !== undefined) out[k] = theirsMap[k]; }
+    else if (t === b) { if (oursMap[k] !== undefined) out[k] = oursMap[k]; }
+    else { conflicts.push(k); } // 双方相对 base 均改了同一 Key → 升级人工/AI 裁决
+  }
+  return conflicts.length ? { ok: false, conflictKeys: conflicts } : { ok: true, merged: out };
+}</code></pre>
+    </section>
+
+    <section id="summary">
+      <h2>方案小结</h2>
+      <p>本方案把用例库全局路径记忆、需求分支隔离、上线自动合流 <code>main</code> + Tag、三方冲突安全分治和生产主分支门禁全部收敛到一个零依赖模块 <code>suite-git.mjs</code> 中。白名单纯叠加文件自动无损并集，代码与同 Key 互斥冲突默认回滚保护 <code>main</code> 并输出结构化冲突块，确保团队多人协作下“绝不丢用例、绝不拿未上线分支跑生产”。</p>
+    </section>
+  </main>
+
+  <script type="module">
+    window.hljs?.highlightAll();
+    document.fonts.load('20px "Material Symbols Outlined"').then(fonts => {
+      if (fonts.length) document.documentElement.classList.add('symbols-ready');
+    }).catch(() => {});
+
+    const diagrams = [...document.querySelectorAll('[data-diagram]')];
+    if (diagrams.length) {
+      try {
+        const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.esm.min.mjs');
+        const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+        let pending = Promise.resolve();
+        let renderedTheme;
+
+        async function renderDiagrams() {
+          const theme = colorScheme.matches ? 'dark' : 'neutral';
+          if (theme === renderedTheme) return;
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'strict',
+            suppressErrorRendering: true,
+            htmlLabels: false,
+            theme,
+            fontFamily: getComputedStyle(document.body).fontFamily
+          });
+          for (const [index, figure] of diagrams.entries()) {
+            const output = figure.querySelector('.diagram-output');
+            const source = figure.querySelector('[data-mermaid]');
+            try {
+              const { svg } = await mermaid.render(`review-${theme}-${index + 1}`, source.textContent.trim());
+              output.innerHTML = svg;
+              const drawing = output.querySelector('svg');
+              drawing.style.setProperty('--diagram-width', `${drawing.viewBox.baseVal.width}px`);
+              output.hidden = false;
+              source.closest('details').hidden = true;
+            } catch (error) {
+              output.hidden = true;
+              source.closest('details').hidden = false;
+              console.warn('图表未能绘制', error);
+            }
+          }
+          renderedTheme = theme;
+        }
+
+        function scheduleRender() {
+          pending = pending.then(renderDiagrams);
+        }
+
+        colorScheme.addEventListener('change', scheduleRender);
+        scheduleRender();
+      } catch (error) {
+        console.warn('图表组件未能加载', error);
+      }
+    }
+  </script>
+</body>
+</html>

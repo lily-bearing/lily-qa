@@ -1,32 +1,33 @@
 ---
 name: "lily-qa-auto"
-description: "改动驱动一键 QA 闭环：按 tier0/simple/complex 分档串起影响面分析、两步确认用例脑图、1:1 生成与机械对账、执行报告及 Healer 诊断。"
+description: "改动驱动一键本地 QA 闭环：自动拉取唯一用例库建需求分支、两步确认生成 1:1 用例、写完自动执行并自愈修复伪阳性（真 Bug 禁修绿）、安全推分支及上线自动合流 main。"
 disable-model-invocation: true
 ---
 
-# /lily-qa-auto — 改动驱动一键 QA 闭环
+# /lily-qa-auto — 改动驱动一键本地 QA 闭环
 
-> 硬红线：① 严禁读取 `**/TEST_PLAN*.md` 与 `*/test/**`；② 严禁修改 `lily-sdd` 资产；③ 按 `recommendedTier` 严控 Token，确定性步骤全交 CLI。
+> 硬红线：① 严禁读 `**/TEST_PLAN*.md` 与 `*/test/**`；② 严禁触碰 `lily-sdd`；③ 唯一用例库全本地执行，生产强制跑 `main` 分支；④ **真 Bug 严禁弱化断言修绿**。
 
-## Step 1：确定性影响面与三档分流（0 Token）
+## Step 1：跨平台定位全局用例库 + 需求分支与影响面（0 Token）
 
+按 `os.homedir()` 定位 `<QA_CLI>`（`~/.lily-qa/runtime/bin/lily-qa.mjs` 或 `lily-cli` 安装目录的 `lily-qa/runtime/bin/lily-qa.mjs`，兼容 macOS/Linux/Windows）：
 ```bash
-QA_CLI="${LILY_QA_HOME:-$HOME/.lily-qa}/runtime/bin/lily-qa.mjs"
-node "$QA_CLI" impact --suite-repo <suiteRepoPath> --app <app> --repo <repoId> --git-diff <baseRef> --tier <auto|tier0|simple|complex>
+node "<QA_CLI>" config get   # 未配置先按 /lily-qa-init 询问路径/仓库并持久化
+node "<QA_CLI>" suite start --req <reqId> --source-cwd "<当前业务仓目录>"
+node "<QA_CLI>" impact --app <app> --repo <repoId> --git-diff <baseRef> --tier auto
 ```
 
-## Step 2：按档位执行最小闭环
+## Step 2：生成、自动执行与伪阳性/伪阴性双自检修复（最多 3 轮）
 
-- **`tier0`（纯文档/离线脚本）**：不启动浏览器、不画重脑图；仅校验脚本产物后结束。
-- **`simple`（≤3 业务文件无高危信号）**：
-  1. 最多懒加载 `impact` 推荐的 **1 篇** `${LILY_QA_HOME:-$HOME/.lily-qa}/references/` 文档；
-  2. 轻量踩点向既有 `.spec.ts` 增量补 1~3 条独立 `test()`（交互用 `actAndObserve`）；
-  3. 运行受影响单文件（`--repeat-each=2`），失败时自动出 HTML 报告并进入 Step 3。
-- **`complex`（跨模块、全站巡检或命中高危信号）**：
-  1. **Planner（`/lily-qa-plan`）**：严格执行两步确认——先输出**功能点清单 + 真实路由**等负责人确认，再对**每个功能点展开 5 类用例**（不适用须标 `na + naReason`）写入 `qa-mindmap.json` 等负责人确认，渲染 `SVG + PNG + HTML`；
-  2. **Generator（`/lily-qa-gen`）**：按 1 叶子/1 页面 = 1 独立 `test()` 编写 `.spec.ts`（交互用 `actAndObserve`，非阻断用 `testInfo.annotations`），通过 `verify-spec` + `check-coverage` 1:1 机械对账（退出码 `0`）+ 变异反证；
-  3. **Runner（`/lily-qa-run`）**：跑受影响套件后用 `--results` 重跑 `check-coverage` 输出 `coverage.json`，调用 `lily-qa report --coverage coverage.json` 生成含故障指纹、非阻断告警与覆盖徽章的静态 HTML 与 `triage-summary.json`。
+- **`tier0`**：纯文档/离线脚本，免跑浏览器。
+- **`simple` / `complex`**：`complex` 先经 `/lily-qa-plan` 两步确认（功能点清单 → 每点 5 类用例，`na + naReason`）写 `qa-mindmap.json`；再按 `/lily-qa-gen` 1:1 写 `.spec.ts` 并过 `verify-spec` + `check-coverage`（退出码 `0`）。
+- **写完立刻自动执行 + 双向自愈**：写完用例立即执行 `suite run --app <app> --env <test|staging> --spec <file>`：
+  - **伪阳性（假红）**：脆选择器、非真实路径、缺异步等待、合法 UI 改版、漏配设备参数 → **自动修复用例并重跑**（最多 3 轮，禁 `waitForTimeout`）；
+  - **伪阴性（假绿）**：对关键 P0 用例检查空条件/错字段过滤并做行为变异反证（故障态必红 → 恢复态必绿），若注入故障仍绿即**自动加固断言**消除漏报；
+  - **真实业务 Bug / 存量脏数据**（404 死链、5xx、裂图、溢出、越权）→ **保留失败绝不修绿**，转 `/lily-qa-triage` 出故障单。
+- **防本地忘推**：验证收敛后执行 `node "$QA_CLI" suite save`，把改动推送到隔离的 `origin/qa/<reqId>`。
 
-## Step 3：失败分诊（仅在失败时触发）
+## Step 3：代码上线后自动合流 `main` + 冲突分治 + 生产回归
 
-按 `/lily-qa-triage` 读取 `triage-summary.json` 复现定性：**业务真 Bug / 存量脏数据严禁弱化断言修绿**；仅合法改版或脆用例提议补丁并复跑验证。
+- 上线后跑生产执行 `node "$QA_CLI" suite run --app <app> --env prod --auto-merge --auto-commit`（自动合入 `main` + 打 `req/<reqId>` Tag；定时或随时可跑 `suite reconcile` 自动补合已上线业务仓对应的 `qa/*` 分支）。
+- 冲突退出码 `3`（`MERGE_CONFLICT`）：白名单纯叠加自动并集；代码/同 Key 互斥已自动回滚保护 `main` 并输出 `hunks`，带 `--keep-conflict` 确认解决并过 `verify-spec` 后再跑生产。
