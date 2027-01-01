@@ -60,6 +60,11 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install librsvg for zero-browser PNG mindmap tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin
+
       - name: Run lily-qa unit tests & pack self-contained skills
         run: |
           npm run lily:test
